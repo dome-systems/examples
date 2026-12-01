@@ -120,13 +120,11 @@ Coach **voice** is stored on the `chess-coach` agent as Dome metadata — not in
 | `prompt.default` | Fallback if a key is missing | — |
 
 ```bash
-# Edit voice without redeploying the app
-dome agents update chess-coach \
-  --metadata demo=chess \
-  --metadata role=coach \
-  --metadata 'prompt.club=Terse and tactical…' \
-  --metadata 'prompt.beginner=Plain language only…' \
-  --metadata 'prompt.default=Helpful chess coach…'
+# Edit dome/agents/chess-coach/dome-agent.yaml, then reconcile it.
+cd dome
+dome blueprint assess
+dome blueprint up --apply-only
+cd ..
 
 # Refresh the committed snapshot the Next / Vercel app reads
 ./scripts/sync-coach-metadata.sh
@@ -186,7 +184,9 @@ sequenceDiagram
 ## Dome local wiring
 
 Follow the [interactive app tutorial](https://docs.domesystems.ai/tutorials/examples/interactive-agent)
-to provision these resources in your own workspace.
+to reconcile these resources in your own workspace. The `dome/` directory
+contains one workspace Blueprint, an explicit two-agent manifest, and a
+separate Blueprint, rules, checks, entitlements, and lockfile for each agent.
 
 | Resource | Name |
 |---|---|
@@ -197,14 +197,42 @@ to provision these resources in your own workspace.
 | Quotas | act-as `alex` $5/day · `sam` $2/day (enforced by Dome, not the app) |
 
 ```bash
-# Context
-dome context use <your-workspace>
+# Start the app and expose its MCP route first.
+cp .env.example .env.local
+npm install
+npm run dev
+cloudflared tunnel --url http://127.0.0.1:3000
 
-# Secrets live in .env.local (gitignored). Restart Next after editing.
-# Keep a tunnel up so Dome can reach Stockfish:
-cloudflared tunnel --url http://127.0.0.1:<next-port>
-dome tool update stockfish --url https://<tunnel>/mcp
-dome tool catalog sync stockfish
+# Blueprint inputs live in .env (gitignored). The CLI discovers this file from
+# dome/ and from each nested agent Blueprint.
+cat > .env <<'ENV'
+ANTHROPIC_API_KEY=replace-me
+ACTAS_SECRET=replace-with-a-random-value
+STOCKFISH_MCP_URL=https://your-tunnel.trycloudflare.com/mcp
+ENV
+
+dome context use <your-workspace>
+cd dome
+dome blueprint assess
+dome blueprint status
+dome blueprint up --apply-only
+```
+
+`up --apply-only` is required because this project has two agents and neither
+Blueprint owns the Next.js runtime. It applies in dependency order and records
+initial bindings automatically. Temporary tunnel URLs change; because workspace
+resources are create-if-missing, replace the `stockfish` connection URL
+imperatively or use a stable URL before the next reconciliation.
+
+Blueprint deliberately does not own application runtime credentials. Put the
+resolved Gateway URL, separately minted coach and opponent keys, and the same
+HMAC value under the app's variable name in `.env.local`, then restart Next:
+
+```bash
+DOME_GATEWAY_URL=https://GATEWAY_HOST/gateways/DEFAULT_GATEWAY_ID
+DOME_COACH_TOKEN=dome_...
+DOME_OPPONENT_TOKEN=dome_...
+DOME_ACTAS_SECRET=<same value as ACTAS_SECRET in .env>
 ```
 
 Verified locally: coach replies via `pool/coach` + `stockfish/chess_engine` with act-as; opponent moves via `pool/chess-fast|balanced|strong` as standing.

@@ -1,0 +1,25 @@
+// Standing opponent: one engine tool and the three skill-routing pools.
+permit(
+  principal is Dome::Agent,
+  action == Dome::Action::"mcp:discover",
+  resource
+);
+
+permit(
+  principal is Dome::Agent,
+  action == Dome::Action::"mcp:call",
+  resource == Dome::MCPTool::"stockfish/chess_engine"
+);
+
+permit(
+  principal is Dome::Agent,
+  action == Dome::Action::"llm:invoke",
+  resource is Dome::LLMModel
+) when {
+  resource has pool &&
+  resource.pool in [
+    "pool/chess-fast",
+    "pool/chess-balanced",
+    "pool/chess-strong"
+  ]
+};

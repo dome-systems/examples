@@ -50,3 +50,4 @@ next-env.d.ts
 .vercel-env-upload/
 .env*
 !.env.example
+!chat-runtime/.env.example

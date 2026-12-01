@@ -1,0 +1,88 @@
+schema_version: 1
+agent:
+  name: chess-coach
+  # The coach's voice is agent metadata rather than application code, so
+  # changing how it speaks is a governed record change instead of a redeploy.
+  # src/lib/coach-prompts.ts picks the key from the player's own groups: a
+  # `club` player gets prompt.club, everyone else prompt.beginner.
+  metadata:
+    demo: chess
+    prompt.beginner: Use plain language. Explain why before naming a move.
+    prompt.club: Terse and tactical. Give one concrete variation in algebraic notation.
+    prompt.default: Give concise advice grounded in the engine result.
+    role: coach
+  # Advice is asked for by a person, so this agent is not the principal. Every
+  # call carries an act-as assertion the app signs with the secret behind the
+  # `demo-chess-hmac` provider declared in the Workspace Blueprint, which is
+  # what puts the player's identity on the ruling and the quota rather than the
+  # agent's. `required` is the load-bearing word: without it a broken signature
+  # degrades quietly into an agent coaching on its own authority, and the
+  # Gateway would have no reason to refuse it.
+  act_as:
+    required: true
+    verification_provider: demo-chess-hmac
+    allowed_groups:
+      - players
+  # Both agents reach the same engine, and all four pools resolve to the same
+  # claude-sonnet, so nothing in the model itself separates a coaching request
+  # from an opponent's move. The pool name is the separation — hence an
+  # entitlement to `pool/coach` instead of the model directly. `exclusive`
+  # compiles the deny half around it, which is what makes "the coach cannot
+  # play the game for you" a Gateway decision rather than a convention in the
+  # application's routing code.
+  access:
+    dependencies:
+      gateways:
+        app:
+          name: Default
+    entitlements:
+      exclusive: true
+      gateways: [app]
+      tools:
+        - stockfish/chess_engine
+      model_pools:
+        - pool/coach
+# The generated closed-world file forbids only mcp:call and llm:invoke, and the
+# app finds the engine through tools/list rather than hard-coding its name, so
+# discovery is permitted explicitly. `none` keeps the Court out of these
+# decisions: an escalation may neither widen nor tighten them.
+rules:
+  court_scope_authority: none
+  files:
+    - name: chess-coach.cedar
+      path: rules/chess-coach.cedar
+# Delegated authority is only as good as the identities it was tested with, so
+# these run as two different players. Alex carries `club` and Sam only
+# `players`, and the coach answers both. The last one is the half that matters:
+# a properly signed player still cannot borrow the coach to reach an opponent.
+checks:
+  - name: engine-allowed-for-club-player
+    action: mcp:call
+    resource:
+      type: mcp_tool
+      name: stockfish/chess_engine
+    act_as:
+      sub: alex
+      email: alex@example.com
+      groups: [players, club]
+    expect: allow
+  - name: coach-pool-allowed-for-beginner
+    action: llm:invoke
+    resource:
+      type: llm_pool
+      name: pool/coach
+    act_as:
+      sub: sam
+      email: sam@example.com
+      groups: [players]
+    expect: allow
+  - name: opponent-pool-denied
+    action: llm:invoke
+    resource:
+      type: llm_pool
+      name: pool/chess-strong
+    act_as:
+      sub: alex
+      email: alex@example.com
+      groups: [players, club]
+    expect: deny

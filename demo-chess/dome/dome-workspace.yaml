@@ -1,0 +1,49 @@
+schema_version: 1
+gateways:
+  - name: Default
+    description: Chess Coach models and Stockfish
+tools:
+  - name: stockfish
+    url_env: STOCKFISH_MCP_URL
+    auth:
+      method: none
+    gateways:
+      - Default
+models:
+  - name: claude-sonnet
+    provider: anthropic
+    model: claude-sonnet-4-6
+    auth:
+      method: api-key
+      secret_env: ANTHROPIC_API_KEY
+    gateways:
+      - Default
+model_pools:
+  - name: pool/coach
+    description: Delegated chess coaching
+    members:
+      - model: claude-sonnet
+    gateways:
+      - Default
+  - name: pool/chess-fast
+    description: Beginner opponent
+    members:
+      - model: claude-sonnet
+    gateways:
+      - Default
+  - name: pool/chess-balanced
+    description: Club opponent
+    members:
+      - model: claude-sonnet
+    gateways:
+      - Default
+  - name: pool/chess-strong
+    description: Master opponent
+    members:
+      - model: claude-sonnet
+    gateways:
+      - Default
+verification_providers:
+  - name: demo-chess-hmac
+    method: hmac
+    secret_env: ACTAS_SECRET

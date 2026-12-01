@@ -11,6 +11,8 @@
     "stockfish:local:build": "docker compose up --build stockfish"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^3.0.49",
+    "ai": "^7.0.102",
     "chess.js": "^1.4.0",
     "next": "^15.5.4",
     "react": "^19.1.1",

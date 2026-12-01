@@ -1,0 +1,9 @@
+# Two agents govern one application, so something has to say which Blueprints
+# belong to the project. That is this document's whole job. Identity,
+# entitlements and guardrails stay in each agent's own file next to its own
+# lockfile and bindings, and every blueprint command reconciles them in the
+# order declared here.
+schema_version: 1
+agents:
+  - path: agents/chess-coach/dome-agent.yaml
+  - path: agents/opponent-stockfish/dome-agent.yaml

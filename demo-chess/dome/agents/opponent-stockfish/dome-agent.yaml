@@ -1,0 +1,65 @@
+schema_version: 1
+# The opponent is the standing half of this project, and the contrast with the
+# coach beside it is the point: nothing about playing its own move is done on a
+# player's behalf, so there is no act_as block and its calls are attributed to
+# the agent itself. A person asking for advice and a machine making a move are
+# two different principals even though they share one application and one
+# engine.
+agent:
+  name: opponent-stockfish
+  metadata:
+    demo: chess
+    role: opponent
+  # Difficulty is expressed as three pool names rather than three sets of
+  # engine parameters, so how strong an opponent a player faced is a governed,
+  # auditable fact instead of a number buried in a request body. All three
+  # resolve to the same model today; putting a genuinely stronger one behind
+  # `pool/chess-strong` is a Workspace Blueprint change that touches neither
+  # this document nor the guardrail. `exclusive` closes the world around the
+  # three, which is the mirror of the coach's restriction — the opponent cannot
+  # reach the coaching pool and spend a player's delegated budget.
+  access:
+    dependencies:
+      gateways:
+        app:
+          name: Default
+    entitlements:
+      exclusive: true
+      gateways: [app]
+      tools:
+        - stockfish/chess_engine
+      model_pools:
+        - pool/chess-fast
+        - pool/chess-balanced
+        - pool/chess-strong
+# As with the coach: the app discovers the engine through tools/list, which the
+# generated closed-world file does not cover, and `none` withholds Court
+# authority over these decisions.
+rules:
+  court_scope_authority: none
+  files:
+    - name: opponent-stockfish.cedar
+      path: rules/opponent-stockfish.cedar
+# The first two prove the opponent can play at all without any act-as assertion
+# present, which is the standing path. The third is the boundary between the two
+# agents, asserted from this side as well so that neither document can be
+# relaxed on its own without a check failing.
+checks:
+  - name: engine-allowed
+    action: mcp:call
+    resource:
+      type: mcp_tool
+      name: stockfish/chess_engine
+    expect: allow
+  - name: fast-pool-allowed
+    action: llm:invoke
+    resource:
+      type: llm_pool
+      name: pool/chess-fast
+    expect: allow
+  - name: coach-pool-denied
+    action: llm:invoke
+    resource:
+      type: llm_pool
+      name: pool/coach
+    expect: deny
