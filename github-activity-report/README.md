@@ -36,8 +36,9 @@ entitlements.
 Python (the Blueprint's default runtime):
 
 ```bash
-python3 -m venv python/.venv
-python/.venv/bin/pip install -r python/requirements.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r python/requirements.txt
 ```
 
 TypeScript (Node 22+, talks to the Gateway over HTTP — there is no TS SDK yet):
@@ -52,14 +53,14 @@ Go (stdlib only):
 # nothing to install; `go -C go run .` from the example root
 ```
 
-Blueprint commands run from `dome/`. The document uses Python by default. To
-run the same applied agent in another language without editing it:
+Blueprint commands run from `dome/`. The runtime uses the `python` on `PATH`,
+runs `python/main.py` from the example root, and defaults to
+`OUTPUT_MODE=stdout`. To run the same agent in another language:
 
 ```bash
 cd dome
-dome blueprint run --env-file ../.env \
-  -- ../typescript/node_modules/.bin/tsx ../typescript/main.ts
-dome blueprint run --env-file ../.env -- go -C ../go run .
+dome blueprint up -- typescript/node_modules/.bin/tsx typescript/main.ts
+dome blueprint up -- go -C go run .
 ```
 
 ## Running it in a workspace
@@ -86,120 +87,37 @@ connection named `GitHub` publishes `GitHub/list_issues`, and `github/list_issue
 resolves to nothing. Check the workspace's own spelling with `dome tool list`
 before writing entitlements.
 
-### Connect GitHub before applying
-
-You can let `apply` create the GitHub connection, but configuring it yourself
-first is the better habit, and it is the one thing worth doing by hand. Add
-GitHub's hosted MCP server as a connection **named `GitHub`** — in the dashboard,
-or:
+### Assess and bring it up
 
 ```bash
-dome tool add --name GitHub --protocol streamable-http \
-  --url https://api.githubcopilot.com/mcp/ \
-  --auth-method api-key --credential-type shared \
-  --authorization "Bearer github_pat_…" --gateway Default
-```
-
-The token goes straight to Dome and stays on the connection, so `apply` finds it
-present, reads no secret, and never needs `GITHUB_MCP_TOKEN` in your shell or in
-`.env` at all. Applying against a workspace that already has the connection
-leaves it alone.
-
-Declaring it in `dome/dome-workspace.yaml` anyway is not redundant. `assess` resolves
-the name against the live workspace, so it catches a connection you spelled
-differently before anything else fails, and the declaration is what lets this
-document stand up a workspace where nobody has done the step above.
-
-This is *not* Dome's GitHub catalog entry, which is a REST toolset publishing
-`repos-list-pulls` and friends — different tool names, and nothing this agent's
-entitlements or checks would resolve against. See
-[Why the hosted MCP server](#why-the-hosted-mcp-server-and-not-domes-github-catalog-integration).
-
-Entitlements resolve against the connection's **observed** tool catalog, not
-against the names in the document, and a connection can sit with an empty catalog
-for a while after it is created. Check, and sync if it is empty:
-
-```bash
-dome tool catalog list GitHub         # expect ~44 tools, not 0
-dome tool catalog sync GitHub         # if it is empty
-```
-
-Worth catching here, because the failure it produces later is indirect:
-entitlements have nothing to resolve against, and the calls fail at run time
-rather than at apply.
-
-### Apply
-
-```bash
-cp .env.prod.example .env             # then fill it in
+cp .env.prod.example .env
+# Set GITHUB_USERNAME. Set GITHUB_MCP_TOKEN and ANTHROPIC_API_KEY only when
+# those named workspace resources do not already exist.
 dome context use <your-workspace>     # `dome context list` if you don't know its name
 cd dome
-set -a; source ../.env; set +a
 
-# Both documents. Unscoped `blueprint` fans out in dependency order —
-# workspace, then agent — because the agent attaches to what workspace creates.
+# The CLI discovers ../.env for both documents. No sourcing or --env-file.
 dome blueprint assess
-dome blueprint apply
-
-# Pin what the names resolved to, so a replaced connection is caught later.
-dome blueprint bind
+dome blueprint status
+dome blueprint up --provision-key --write-key-to ../.env
 ```
 
-A Blueprint cannot create a credential; it can only name one, and it reads the
-value it names at exactly one moment — see `.env.prod.example`.
-
-**Which credentials you need depends on what the workspace already has.**
-Everything in `dome/dome-workspace.yaml` is create-if-missing, and a credential is
-read only by a create:
-
-- The workspace already has the connection and the model — the step above, an
-  administrator, or an earlier apply. Then nothing needs a secret. Dome
-  holds the GitHub token on its connection and the provider key on its model,
-  and `assess` reports the workspace half `satisfied` with an empty environment.
-- Either one is missing. Then the matching variable must be set before apply,
-  because that is the moment the value is handed to Dome. `assess` says so by
-  name, as a blocker, before it attempts anything.
-
-A workspace with GitHub connected from the catalog and a model connection an
-administrator already configured needs no secrets in the environment whatsoever
-— only `GITHUB_USERNAME`, which is not one.
-
-Either way the *program* never sees those secrets: it authenticates as the agent
-and reaches GitHub and the model through the Gateway.
-
-`assess` is worth reading rather than skipping. It resolves every declared name
-against the live workspace, so a connection spelled differently, a model that
-does not exist, or a tool the connection does not publish shows up as
-`unresolved` there instead of as a failure at run time. Entitlements resolve
-against the Gateway's *observed* tool catalog, and `apply` waits for a newly
-created connection's tools to be observed before attaching them.
-
-### Run
-
-Put the values the Blueprint declares but deliberately does not carry in `.env`,
-which `run` reads from beside the Blueprint:
+`up` reassesses, applies the workspace before the agent, records the initial
+bindings automatically, provisions the agent key, and runs the report. The
+first run stays on stdout because that is the Blueprint default. Later runs are
+just:
 
 ```bash
-cat > .env <<'ENV'
-export GITHUB_USERNAME=your-login
-export OUTPUT_MODE=stdout          # print instead of posting, for a first run
-ENV
+dome blueprint status
+dome blueprint up
 ```
 
-Mint a key once and record it in the same file, then every later run needs no
-flags at all:
-
-```bash
-dome blueprint run --env-file ../.env \
-  --provision-key --write-key-to ../.env
-dome blueprint run --env-file ../.env
-```
-
-`run` injects `DOME_AGENT_API_KEY`, `DOME_GATEWAY_URL`, `DOME_API_URL`,
+`up` injects `DOME_AGENT_API_KEY`, `DOME_GATEWAY_URL`, `DOME_API_URL`,
 `DOME_WORKSPACE_ID` and `DOME_AGENT_ID` from the applied Blueprint and runs
-`python/main.py` with them. Before starting it reports *every* reason it cannot — a
-missing required variable, an unregistered agent, an absent key — rather than one
-per attempt.
+`python/main.py`. A Blueprint names credential variables but never stores their
+values; create-if-missing resources read a secret only when creation needs it.
+If the `GitHub` connection or `claude-sonnet` model already exists, `assess`
+reports the corresponding credential as unread.
 
 `--provision-key` creates or rotates this user's agent key. Rotation invalidates
 whatever key was there before, so it asks first; `--yes` answers in advance.
@@ -218,8 +136,8 @@ to.
 `.env` and `.env.*` are covered by `.gitignore`. Treat the file as the credential
 it holds, and re-provision when the key is revoked or rotated elsewhere.
 
-`OUTPUT_MODE=stdout` is what keeps a first run out of Slack: an env file beats the
-Blueprint's `runtime.environment.defaults`, so that one line is enough.
+Set `OUTPUT_MODE=slack` plus either `SLACK_WEBHOOK_URL`, or
+`SLACK_BOT_TOKEN` and `SLACK_CHANNEL`, only after reviewing stdout.
 
 ## Running it directly
 
@@ -238,7 +156,7 @@ SUMMARY_MODEL=claude-sonnet \
 GITHUB_PR_SEARCH_TOOL=GitHub/search_pull_requests \
 GITHUB_ISSUE_LIST_TOOL=GitHub/list_issues \
 OUTPUT_MODE=stdout \
-python/.venv/bin/python python/main.py --lookback-hours 72
+.venv/bin/python python/main.py --lookback-hours 72
 # or: typescript/node_modules/.bin/tsx typescript/main.ts --lookback-hours 72
 # or: go -C go run . --lookback-hours 72
 ```
@@ -354,7 +272,7 @@ effective policy in every environment.
   nothing, with no hint that the name merely moved. Run `dome context use` once
   and let commands inherit it; reach for `dome context list` when a name that
   worked yesterday stops matching.
-- **`dome blueprint run` is not a deployment.** Run it from `dome/`; it
+- **`dome blueprint up` is not a deployment.** Run it from `dome/`; it
   supervises one local process.
   A recurring report still needs a cron job or container of its own, consuming
   the same environment the Blueprint declares.
