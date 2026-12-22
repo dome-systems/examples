@@ -12,6 +12,7 @@ import calendar from "./servers/calendar.mjs";
 import festival from "./servers/festival.mjs";
 import greenhouse from "./servers/greenhouse.mjs";
 import hotel from "./servers/hotel.mjs";
+import hr from "./servers/hr.mjs";
 import libraryDesk from "./servers/library-desk.mjs";
 import lore from "./servers/lore.mjs";
 import museum from "./servers/museum.mjs";
@@ -24,7 +25,7 @@ import trips from "./servers/trips.mjs";
 
 /** One path per server, such as /therapy-notes/mcp. Sign-in is under /oidc. */
 const SERVERS = Object.fromEntries(
-  [bakeryDocs, boxOffice, calendar, festival, greenhouse, hotel, libraryDesk, lore, museum, pantry, runningClub, snacks, therapyNotes, toolLibrary, trips].map((s) => [`/${s.name}/mcp`, s]),
+  [bakeryDocs, boxOffice, calendar, festival, greenhouse, hotel, hr, libraryDesk, lore, museum, pantry, runningClub, snacks, therapyNotes, toolLibrary, trips].map((s) => [`/${s.name}/mcp`, s]),
 );
 const MAX_BODY = 64 * 1024;
 const MIN_ADMIN_KEY = 12;
