@@ -45,7 +45,7 @@ const card = (d) => page("Example app", words(d.name, d.about, 720, badge(d)), p
 
 const site = () =>
   page("Example apps",
-    words("Keep an agent in check", "Small apps to try, each with a tutorial.", 560),
+    words("Govern your agents", "Small apps to try, each with a tutorial.", 560),
     box({ position: "absolute", right: 72, bottom: 72, width: 440, flexWrap: "wrap", gap: 20 }, ...demos.map((d) => picture(icon(d.path), 72))));
 
 async function save(app, element, alt) {
