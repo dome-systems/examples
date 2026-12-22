@@ -27,7 +27,8 @@ Match what the person asked for. A request often needs two rows.
 
 | They say | Create, in this order | Prove |
 | --- | --- | --- |
-| "an app that uses AI" | gateway, tool, model, agent, rule, key | One tool allowed, one refused |
+| "an agent that uses AI" | gateway, tool, model, managed agent, rule | One tool allowed, one refused |
+| "a chat app that uses AI" | gateway, tool, model, agent, rule, key | One tool allowed, one refused |
 | "runs every morning" | gateway, tool, model, managed agent, rule, schedule trigger | `dome triggers fire NAME`, then read the run |
 | "reacts to X" | the same, with a webhook trigger, then a signed sender | A signed request starts a run; a repeat and a forged one do not |
 | "connected to Slack" | See Slack below | See Slack below |
@@ -52,9 +53,10 @@ Match what the person asked for. A request often needs two rows.
 | "is it safe to launch?" | A `dome_app` that says what the product must never do, then probes in the dashboard. In preview | The same attack gets through before the fix, and not after |
 | "does any code go around Dome?" | A `dome_app`, then `dome code repos attach`. In preview | The scan names the file |
 
-A managed agent runs in Dome: there is no loop to write and nothing to host. Use
-one when no person is waiting in your own interface. Use an ordinary agent when
-your app owns the conversation.
+Start with a managed agent. It runs in Dome: there is no loop to write and nothing
+to host. Try it with `dome managed-agents run NAME --input "..."`. Use an ordinary
+agent, in your own code, for a live chat, signed-in people, agents that must run at
+the same time, an agent that others call over A2A, or anything you test with probes.
 
 ## Build the app
 

@@ -52,10 +52,22 @@ resource "dome_gateway_llm_model" "demo_model" {
   llm_connection = dome_llm_connection.demo_model.name
 }
 
-resource "dome_agent" "lore_keeper" {
-  workspace_id     = var.workspace_id
-  name             = "lore-keeper"
-  allowed_gateways = [dome_gateway.lore_keeper.name]
+# Dome runs this agent. There is no loop to write and nothing to host.
+resource "dome_managed_agent" "archivist" {
+  workspace_id  = var.workspace_id
+  name          = "archivist"
+  default_model = dome_llm_connection.demo_model.name
+  gateway       = dome_gateway.lore_keeper.name
+  max_turns     = 8
+  system_prompt = <<-PROMPT
+    You are the Lorekeeper, who answers fans' questions about the game Lanternfall.
+
+    Search the archive for every question and answer only from what it returns.
+    Search with one or two plain words. If the archive has nothing, say so.
+    Sound like someone who has lived in a damp tower with a lot of books: grand,
+    brief, and slightly put out. Answer in at most three sentences of plain text,
+    with no Markdown and no tool names.
+  PROMPT
 }
 
 # Blocks any text with these words, in any case.

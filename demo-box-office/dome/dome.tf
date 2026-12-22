@@ -77,8 +77,19 @@ resource "dome_gateway_llm_pool" "on_stage" {
   llm_pool     = dome_llm_pool.on_stage.name
 }
 
-resource "dome_agent" "box_office" {
-  workspace_id     = var.workspace_id
-  name             = "box-office"
-  allowed_gateways = [dome_gateway.box_office.name]
+# Dome runs this agent. There is no loop to write and nothing to host.
+resource "dome_managed_agent" "clerk" {
+  workspace_id  = var.workspace_id
+  name          = "box-office-clerk"
+  default_model = dome_llm_pool.on_stage.name
+  gateway       = dome_gateway.box_office.name
+  max_turns     = 8
+  system_prompt = <<-PROMPT
+    You are the box office at The Understudy, a small theatre.
+
+    Look up this week's shows before you answer, and use only what you find. You
+    cannot sell or hold tickets: people buy them at the door.
+    Be theatrical but brief, with one joke at most. Answer in at most three short
+    sentences of plain text, with no Markdown and no tool names.
+  PROMPT
 }
