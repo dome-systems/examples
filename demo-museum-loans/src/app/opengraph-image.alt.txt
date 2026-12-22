@@ -1,0 +1,1 @@
+Museum of Mildly Haunted Objects, a Dome example app. A museum that lends out its mildly haunted objects. Paused by an escalation.

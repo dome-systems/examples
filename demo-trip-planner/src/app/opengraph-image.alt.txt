@@ -1,0 +1,1 @@
+Detour, a Dome example app. Plans your trip and holds the room. Handed over with A2A.

@@ -1,0 +1,1 @@
+Lanternfall, a Dome example app. Ask the Lorekeeper anything about the game. Blocked by a guard.

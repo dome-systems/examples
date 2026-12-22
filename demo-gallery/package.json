@@ -6,7 +6,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cards": "node scripts/cards.mjs"
   },
   "dependencies": {
     "@dome-systems/ds-demos": "file:../packages/ds-demos",
@@ -15,6 +16,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource/eb-garamond": "^5.3.1",
+    "@fontsource/geist-sans": "^5.3.1",
+    "@fontsource/im-fell-double-pica": "^5.3.1",
+    "@fontsource/kalam": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
