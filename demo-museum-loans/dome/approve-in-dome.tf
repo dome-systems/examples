@@ -20,7 +20,7 @@ resource "dome_escalation" "curator_approval" {
 
 resource "dome_agent_rules_bundle" "museum_loans" {
   workspace_id = var.workspace_id
-  agent        = "museum-loans"
+  agent        = dome_agent.museum_loans.name
   files = {
     "loans.cedar" = <<-EOT
       @id("loans.ask_the_curator")
