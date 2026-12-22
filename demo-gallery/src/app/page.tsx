@@ -3,28 +3,33 @@ import { groups, TUTORIALS } from "@/demos";
 
 export default function Page() {
   return (
-    <main>
+    <main className="gallery">
       <header className="hello">
-        <h1 className="text-heading-1">Dome example apps</h1>
-        <p className="text-body-1">Fifteen small apps, each built around one part of Dome. Play with one, then follow its tutorial to build it.</p>
+        <p className="made text-label-2">
+          <DomeLogo size={20} aria-hidden="true" />
+          Dome example apps
+        </p>
+        <h1>Fifteen apps to play with</h1>
+        <p className="text-body-1">Each one is built around one part of Dome. Try asking for something you shouldn&apos;t get, then follow the tutorial to build it yourself.</p>
       </header>
       {groups.map((g) => (
         <section key={g.title}>
           <h2 className="text-heading-3">{g.title}</h2>
           <ul className="cards">
             {g.demos.map((d) => (
-              <li key={d.path}>
+              <li key={d.path} style={{ background: d.color }}>
                 {/* Each demo is a separate app, so these are plain links. */}
                 <a className="app" href={`/${d.path}`}>
-                  <span className="cover" style={{ background: d.color }}>
-                    <img src={`/${d.path}.svg`} alt="" width={96} height={96} />
-                  </span>
-                  <span className="about">
-                    <strong className="text-label-1">{d.name}</strong>
-                    <span className="text-body-2 quiet">{d.about}</span>
-                    <span className="text-body-3 quiet">
-                      Shows <b>{d.feature}</b> in Dome
+                  <span className="name">
+                    <img src={`/${d.path}.svg`} alt="" width={56} height={56} />
+                    <span>
+                      <strong className="text-label-1">{d.name}</strong>
+                      <span className="text-body-3">{d.about}</span>
                     </span>
+                  </span>
+                  <span className="moment">
+                    <q className="text-body-2">{d.ask}</q>
+                    <span className={`outcome text-label-3 ${d.tone}`}>{d.outcome}</span>
                   </span>
                 </a>
                 <a className="tutorial text-label-3" href={`${TUTORIALS}/${d.slug}`}>
