@@ -6,4 +6,4 @@ import type { Demo } from "./types";
  */
 export const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-export const tutorialUrl = (demo: Demo) => `https://developer.domesystems.ai/tutorials/examples/${demo.tutorial}`;
+export const tutorialUrl = (demo: Demo) => `https://developer.domesystems.ai/tutorials/${demo.tutorial.includes("/") ? demo.tutorial : `examples/${demo.tutorial}`}`;

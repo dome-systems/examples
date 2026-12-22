@@ -232,6 +232,7 @@ nothing on the server.
 - `demo-bakery-helper`: shared documents, personal files, and a hidden field
 - `demo-box-office`: a backup model
 - `demo-snack-hq`: tools in an editor, with each person's own sign-in; no app
+- `demo-hotel-front-desk`: an app whose tools and rules belong to other teams, and a reply for refused calls
 - `demo-hotel-concierge`: weak on purpose, for probes and code scanning. Never copy it
 - `demo-servers`: the shared MCP servers and mock sign-in
 - `packages/demo-kit`: the sign-in, gateway client, chat, and guide the demos share
