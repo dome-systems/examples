@@ -1,14 +1,10 @@
-import { LoginScreen } from "@/components/LoginScreen";
+import { FrontDoor } from "@dome-demos/kit/ui";
 import { ChessApp } from "@/components/ChessApp";
-import { listUsers, toPublicUser } from "@/lib/auth";
-import { getCurrentUser } from "@/lib/session";
+import { demo, mark } from "@/demo";
+import { getCurrentUser } from "@/lib/auth";
 
 export default async function Home() {
   const user = await getCurrentUser();
-
-  if (!user) {
-    return <LoginScreen accounts={listUsers().map(toPublicUser)} />;
-  }
-
-  return <ChessApp user={toPublicUser(user)} />;
+  // The key gives each person their own game.
+  return user ? <ChessApp key={user.id} user={user} /> : <FrontDoor demo={demo} mark={mark} />;
 }

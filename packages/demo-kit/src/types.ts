@@ -58,7 +58,12 @@ export type Scenario = { title: string; as?: string; steps: string[]; see: strin
 /** What makes one demo different from the next. Plain data, so a page can pass it to the browser. */
 export type Demo = {
   name: string;
+  /** What the app is, in one short sentence. */
   tagline: string;
+  /** The part of Dome it shows. Reads "Shows <feature> in Dome: <how>." `docs` is the page's path under /docs. */
+  shows: { feature: string; docs: string; how: string };
+  /** The last part of its tutorial's address. */
+  tutorial: string;
   /** Shown above an empty chat. */
   assistant: { name: string; hello: string };
   people?: Person[];

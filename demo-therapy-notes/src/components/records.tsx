@@ -11,9 +11,10 @@ import { FIELD, Summary } from "./trace";
 type Notes = { summary?: string; homework?: string; patient?: Record<string, string> };
 
 /** One patient's sessions, laid out to read. */
-export function Records({ patient, sessions, canDelete, onSteps }: { patient: string; sessions: Session[]; canDelete: boolean; onSteps: (steps: Step[]) => void }) {
+export function Records({ patient, sessions, note, canDelete, onSteps }: { patient: string; sessions: Session[]; note: React.ReactNode; canDelete: boolean; onSteps: (steps: Step[]) => void }) {
   return (
     <Page title={`Patient ${patient}`}>
+      {note && <div className="quiet">{note}</div>}
       {sessions.filter((s) => s.patient_id === patient).reverse().map((s) => <Entry key={s.session_id} session={s} canDelete={canDelete} onSteps={onSteps} />)}
     </Page>
   );

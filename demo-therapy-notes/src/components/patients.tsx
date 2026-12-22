@@ -15,12 +15,12 @@ export function PatientIcon() {
   );
 }
 
-export function Patients({ sessions, note, chosen, role, onChoose }: { sessions: Session[]; note: string; chosen: string; role: Role; onChoose: (id: string) => void }) {
+export function Patients({ sessions, note, chosen, role, onChoose }: { sessions: Session[]; note: React.ReactNode; chosen: string; role: Role; onChoose: (id: string) => void }) {
   const ids = [...new Set(sessions.map((s) => s.patient_id))];
   return (
     <nav className="patients" aria-label="Patients">
       <h2 className="head">{role === "therapist" ? "Your patients" : "Patients"}</h2>
-      {note && <p className="quiet">{note}</p>}
+      {note && <div className="quiet">{note}</div>}
       <ul>
         {ids.map((id) => {
           const theirs = sessions.filter((s) => s.patient_id === id);
@@ -30,7 +30,10 @@ export function Patients({ sessions, note, chosen, role, onChoose }: { sessions:
               <button type="button" aria-current={id === chosen ? "true" : undefined} onClick={() => onChoose(id)}>
                 <PatientIcon />
                 <span>
-                  <strong>Patient {id}</strong>
+                  <strong>
+                    <span>Patient </span>
+                    {id}
+                  </strong>
                   <small>
                     {theirs.length} {theirs.length === 1 ? "session" : "sessions"}, last {day(last.date)}
                   </small>

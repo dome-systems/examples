@@ -40,6 +40,9 @@ export const PEOPLE = [
   // Crumb & Co., in the Bakery helper demo.
   { sub: "cc-inez", name: "Inez Calloway", email: "inez@crumbandco.example", groups: ["staff"], roles: [], apps: ["bakery-helper"] },
   { sub: "cc-bo", name: "Bo Lindqvist", email: "bo@crumbandco.example", groups: ["staff"], roles: [], apps: ["bakery-helper"] },
+  // Two players, in the Chess Coach demo. "club" gets the coach's terser voice.
+  { sub: "alex", name: "Alex Rivera", email: "alex@example.com", groups: ["players", "club"], roles: [], apps: ["chess"] },
+  { sub: "sam", name: "Sam Doyle", email: "sam@example.com", groups: ["players"], roles: [], apps: ["chess"] },
 ];
 
 /** Claims the sign-in provider sets itself, so nobody can set them as an extra attribute. */

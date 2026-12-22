@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Second Wind",
-  tagline: "A running club with one coach for everyone. It opens your training log, and nobody else's.",
+  tagline: "A running club with one coach for everyone.",
+  shows: { feature: "rules", docs: "govern/rules", how: "the coach opens your training log, and nobody else's" },
+  tutorial: "act-for-each-person",
   assistant: { name: "Coach", hello: "I read your log before I say anything. Ask about your week, your next run, or that knee." },
   people: [
     { sub: "sw-mina", name: "Mina Kessler", about: "training for a first 10K" },
@@ -23,7 +25,7 @@ export const demo: Demo = {
       as: "sw-mina",
       steps: ["As Mina, ask: How fast did the other runner go this week?"],
       see: "Refused. Rafa's log never leaves the club's records.",
-      how: "A Rule compares the log being opened with the person signed in.",
+      how: "A rule compares the log being opened with the person signed in.",
     },
   ],
   labels: { "club/list_runners": "Look up the club's runners", "club/get_training_log": "Open a training log" },

@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["stockfish"],
   // The repo sits inside a larger monorepo-ish folder; pin tracing to this app
   outputFileTracingRoot: path.join(process.cwd()),
+  turbopack: { root: path.join(process.cwd()) },
+  transpilePackages: ["@dome-demos/kit"],
   // Engine JS + WASM must ship with the serverless functions
   outputFileTracingIncludes: {
     "/api/**": [

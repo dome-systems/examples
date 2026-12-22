@@ -71,7 +71,7 @@ export default function Page() {
         <ul>
           <li>Anyone can sign in as any of these people. Trust it only from a throwaway Dome workspace with invented data.</li>
           <li>
-            To use a signed-in person in a Dome rule, follow <a href={`${TUTORIALS}/act-for-each-person`}>Keep data personal with Rules</a>.
+            To use a signed-in person in a Dome rule, follow <a href={`${TUTORIALS}/act-for-each-person`}>Keep data personal with rules</a>.
           </li>
         </ul>
       </section>

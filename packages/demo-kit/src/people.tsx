@@ -22,6 +22,11 @@ export function PeopleSwitch({ people, current, name }: { people: Person[]; curr
           <span className="text-label-3">{p.name.split(" ")[0]}</span>
         </a>
       ))}
+      {current && (
+        <a className="dk-leave text-label-3" href={`${base}/api/auth/sign-out`}>
+          Sign out
+        </a>
+      )}
     </nav>
   );
 }

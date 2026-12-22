@@ -4,7 +4,9 @@ import type { Demo } from "@dome-demos/kit/types";
 export const demo: Demo = {
   resets: true,
   name: "Overlap",
-  tagline: "Finds a free evening for dinner. It reads your calendar, but only after you connect it yourself.",
+  tagline: "Finds a free evening for dinner.",
+  shows: { feature: "tools", docs: "connect/tools", how: "it reads your calendar only after you connect it" },
+  tutorial: "connect-your-own-account",
   assistant: { name: "Dinner planner", hello: "I find the evenings you are free. The first time, I will ask you to connect your Sundial calendar." },
   people: [
     { sub: "ov-nell", name: "Nell Abara", about: "still making the same bowl at pottery" },

@@ -23,14 +23,23 @@ body {
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand strong { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .tabs [role="tab"] { height: 32px; padding-inline: 12px; border-radius: 8px; background: none; color: var(--kc-cream); opacity: 0.8; }
-.tabs [role="tab"]:hover { opacity: 1; }
+/* The component's own hover is for light backgrounds. */
+.tabs [role="tab"]:hover { background: rgb(255 255 255 / 0.1) !important; color: var(--kc-cream) !important; opacity: 1; }
 .tabs [role="tab"][aria-selected="true"] { background: rgb(255 255 255 / 0.16) !important; opacity: 1; }
-.bar nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-.bar nav a, .bar nav button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 4px; border: 0; border-radius: 16px; background: none; color: inherit; font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer; }
-.bar nav a.leave, .bar nav button { padding-inline: 12px; white-space: nowrap; }
-.bar nav a:hover, .bar nav button:hover { background: rgb(255 255 255 / 0.12); }
-.bar nav a[aria-current] { background: rgb(255 255 255 / 0.22); }
-.bar :is(a, button):focus-visible, .door a:focus-visible, .patients button:focus-visible, .summary:focus-visible { outline: 2px solid var(--kc-clay); outline-offset: 2px; }
+.bar nav { display: flex; align-items: center; gap: 2px; }
+.bar .tools { margin-left: auto; }
+/* The people and the way out are one group, apart from the tools for the demo. */
+.bar .people { margin-left: -8px; padding-left: 12px; border-left: 1px solid rgb(255 255 255 / 0.22); }
+.bar nav > * { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: none; color: inherit; font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.bar .people a:not(.leave) { padding: 0 10px 0 4px; }
+.bar nav > :hover { background: rgb(255 255 255 / 0.12); }
+.bar nav > :is([aria-current], [aria-expanded="true"]) { background: rgb(255 255 255 / 0.22); }
+.bar :is(a, button):focus-visible, .door a:focus-visible, .guide :is(a, button):focus-visible, .patients button:focus-visible, .summary:focus-visible { outline: 2px solid var(--kc-clay); outline-offset: 2px; }
+
+.menu { display: none; align-items: center; gap: 4px; height: 40px; padding: 0 8px; border: 0; border-radius: 20px; background: none; color: inherit; cursor: pointer; }
+.menu svg { width: 16px; height: 16px; }
+.menu-person { display: flex; align-items: center; gap: 10px; }
+.menu-person small { color: var(--neutral-fg-secondary); }
 
 .face { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; font-size: 10px; font-weight: 600; color: #1d2b28; background: #f2b8a0; }
 .face[data-who="kc-theo"] { background: #f0cf7c; }
@@ -57,6 +66,8 @@ mark { border-radius: 4px; padding: 1px 5px; background: var(--warning-bg-muted)
 
 .patients { width: 250px; box-sizing: border-box; flex-shrink: 0; overflow-y: auto; padding: 0 8px 16px; border-right: 1px solid var(--border); }
 .patients .head { margin: 0 -8px 8px; padding-inline: 16px; }
+.quiet summary { cursor: pointer; }
+.quiet pre { margin: 6px 0 0; font: 12px/1.6 var(--font-mono), ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .patients > .quiet { margin: 12px 8px; font-size: 12px; }
 .patients ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .patients button { display: flex; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -115,52 +126,88 @@ mark { border-radius: 4px; padding: 1px 5px; background: var(--warning-bg-muted)
 .panel details summary { cursor: pointer; font-size: 12px; }
 .panel pre { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: var(--neutral-bg-muted); white-space: pre-wrap; }
 
-.scenarios { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.scenarios > li { padding: 14px 16px; border-radius: 12px; background: var(--kc-paper); color: #1d2b28; font-size: 13px; line-height: 1.5; text-align: left; }
-.scenarios h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
-.scenarios ol { list-style: decimal; margin: 0; padding-left: 18px; }
-.scenarios dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 10px 0 0; }
-.scenarios dt { font-weight: 600; }
-.scenarios dd { margin: 0; }
-.scenarios a { display: inline-block; margin-top: 10px; color: var(--kc-pine); font-weight: 600; text-underline-offset: 2px; }
-.guide { margin: auto; width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: 16px; background: var(--background); color: var(--neutral-fg); }
-.guide::backdrop { background: rgb(20 40 36 / 0.5); }
-.guide > div { padding: 20px 22px; }
-.guide header { display: flex; align-items: center; justify-content: space-between; }
-.guide h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.guide > div > p { margin: 8px 0 16px; font-size: 14px; line-height: 1.5; }
+.number { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--kc-cream); color: var(--kc-pine); font-size: 12px; font-weight: 600; }
+.shows a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.guide .shows { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); color: var(--neutral-fg-secondary); font-size: 13px; line-height: 1.45; }
+.guide > ol > li { display: block; padding: 0; }
+.guide > ol > li > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.guide > ol > li > button:hover { background: var(--neutral-bg-muted); }
+.guide [data-open] .number { background: var(--kc-pine); color: var(--kc-cream); }
+.guide > ol > li > div { padding: 0 16px 20px 52px; }
+.guide div ol { gap: 6px; padding-left: 16px; list-style: decimal; }
+.guide div ol li { display: list-item; padding: 0; border: 0; }
+.guide h3 { margin: 16px 0 2px; font-size: 13px; font-weight: 600; }
+.guide .switch { display: block; width: fit-content; margin-bottom: 14px; padding: 7px 14px; border-radius: 10px; background: var(--kc-pine); color: var(--kc-cream); font-weight: 600; text-decoration: none; }
+.guide .switch:hover { background: color-mix(in srgb, var(--kc-pine) 88%, black); }
+.guide .quiet a, .foot a, .titled a { color: var(--neutral-fg); text-decoration: underline; text-underline-offset: 3px; }
 
-.door { min-height: 100dvh; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 520px); align-items: center; justify-content: center; gap: 32px 64px; padding: 40px 24px; background: var(--kc-pine); color: var(--kc-cream); }
-.door section { display: grid; gap: 14px; }
-.door h1 { margin: 0; font-size: 34px; letter-spacing: -0.02em; }
-.door h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.door p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; }
-.door ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.door ul a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--kc-cream); color: var(--kc-pine); font-size: 13px; line-height: 1.4; text-decoration: none; }
-.door ul a:hover { background: #fff6e6; }
-.door ul .face { width: 42px; height: 42px; font-size: 14px; }
-.door strong { display: block; font-size: 15px; }
-.door small { display: block; font-size: 12px; opacity: 0.85; }
+.foot { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; padding: 7px 16px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.5; color: var(--neutral-fg-secondary); }
+.foot svg { flex-shrink: 0; }
+
+.door { min-height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kc-pine); color: var(--kc-cream); }
+.door > div { flex: 1; box-sizing: border-box; display: grid; align-content: center; gap: 40px; width: 100%; max-width: 848px; margin-inline: auto; padding: 56px 24px; }
+.door > div > header { display: grid; justify-items: center; gap: 12px; text-align: center; text-wrap: balance; }
+.door h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; }
+.door header p { margin: 0; max-width: 520px; font-size: 16px; line-height: 1.5; opacity: 0.85; }
+.door header .shows { font-size: 14px; }
+.door section { display: grid; gap: 12px; }
+.door h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.titled { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 500; }
+.cast, .tries { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.45; }
+.cast { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.cast a { box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 100%; padding: 16px; border-radius: 14px; background: var(--kc-paper); color: #1d2b28; text-decoration: none; }
+.cast a:hover, .tries a:hover { background: var(--kc-cream); }
+.cast .face { width: 40px; height: 40px; font-size: 14px; }
+.cast strong, .tries strong { display: block; font-size: 14px; font-weight: 600; }
+.cast small, .tries small { display: block; font-size: 13px; color: var(--neutral-fg-secondary); }
+.tries { overflow: hidden; border-radius: 14px; background: var(--kc-paper); color: #1d2b28; }
+.tries li + li { border-top: 1px solid var(--kc-cream); }
+.tries a { display: flex; gap: 12px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.tries a:hover .number { background: var(--kc-pine); color: var(--kc-cream); }
+.door :is(.quiet, .foot) { color: color-mix(in srgb, var(--kc-cream) 80%, var(--kc-pine)); }
+.door :is(.foot, .titled) a { color: var(--kc-cream); }
+/* The logo is dark blue, so it needs a light tile here. */
+.door .foot svg { box-sizing: content-box; padding: 3px; border-radius: 5px; background: var(--kc-paper); }
+.door .foot { border-color: rgb(255 255 255 / 0.14); }
+
+.lost { align-items: center; justify-content: center; padding: 40px 24px; background: var(--kc-pine); color: var(--kc-cream); text-align: center; }
+.lost section { justify-items: center; }
+.lost a { padding: 10px 16px; border-radius: 10px; background: var(--kc-cream); color: var(--kc-pine); font-size: 14px; font-weight: 600; text-decoration: none; }
+.lost a.other { padding: 0; background: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 1100px) {
   .panel { position: fixed; inset: 0 0 0 auto; z-index: 10; width: min(400px, 100vw); box-shadow: 0 0 40px rgb(0 0 0 / 0.2); }
 }
-.door.lost { grid-template-columns: minmax(0, 480px); text-align: center; }
-.lost section { justify-items: center; }
-.lost a { padding: 10px 16px; border-radius: 10px; background: var(--kc-cream); color: var(--kc-pine); font-size: 14px; font-weight: 600; text-decoration: none; }
-.lost a.other { padding: 0; background: none; color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 900px) { .door { grid-template-columns: minmax(0, 480px); } }
 @media (max-width: 760px) {
+  .foot { gap: 6px; padding-inline: 8px; font-size: 11px; white-space: nowrap; }
+  /* On a phone the guide is a sheet, so the app stays in view above it. */
+  .panel.guide { inset: auto 0 0; width: 100%; max-height: 50dvh; border: 0; border-radius: 14px 14px 0 0; }
   .work { flex-direction: column; }
-  .patients { width: 100%; padding: 8px; border-right: 0; border-bottom: 1px solid var(--border); }
-  .patients ul { display: flex; overflow-x: auto; }
+  .bar { flex-wrap: wrap; gap: 0 4px; height: auto; padding: 6px 8px 0 16px; }
+  .bar .brand { flex: 1; }
+  .bar .people, .bar .tools > :not([aria-expanded]) { display: none; }
+  .bar .menu { display: flex; }
+  .tabs { order: 1; width: 100%; margin: 4px 0 8px -8px; }
+  .patients { width: 100%; padding: 8px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .patients ul { display: flex; gap: 8px; overflow-x: auto; }
   .patients li { flex-shrink: 0; }
-  .patients .head, .patients > .quiet, .patients small + small { display: none; }
-  .bar { flex-wrap: wrap; gap: 0 8px; height: auto; padding: 10px 12px 8px; }
-  .tabs { order: 1; width: 100%; margin: 8px 0 0 -4px; }
-  .brand strong, .bar nav a:not([aria-current]) span:last-child:not(.face), .leave, .head h1 small { display: none !important; }
-  .bar nav a:not([aria-current]) { padding-right: 4px; }
+  .patients button { align-items: center; gap: 6px; padding: 4px 14px 4px 4px; border-radius: 20px; background: var(--neutral-bg-muted); }
+  .patients button[aria-current] { background: var(--kc-pine); color: var(--kc-cream); }
+  .patients .face { width: 28px; height: 28px; }
+  .patients .head, .patients > p.quiet, .patients small, .patients strong > span, .head h1 small { display: none; }
+  .patients > .quiet { margin: 4px 0; }
+  /* The chosen patient is marked just above, so the title shows only beside a button. */
+  .chat .head:not(:has(button)) { display: none; }
   .column { padding-inline: 16px; }
+  .welcome .tile { display: none; }
+  .welcome dl { width: 100%; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .welcome dt { font-size: 12px; }
+  .welcome dd + dt { margin-top: 8px; }
+  .welcome { width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .welcome button { width: 100%; }
+  .composer { padding-bottom: 12px; }
+  /* A phone zooms the page when it focuses text smaller than 16px. */
+  .composer textarea { min-height: 0; max-height: 30dvh; field-sizing: content; font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .steam { animation: steam 3s ease-in-out infinite; }

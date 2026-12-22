@@ -1,39 +1,16 @@
 import { ImageResponse } from "next/og";
+import { cloneElement } from "react";
+import { mark } from "@/demo";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-/** iOS home-screen icon — same mark as the tab favicon. */
+/** The home screen icon on a phone, with the same king as the browser tab. */
 export default function AppleIcon() {
   return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#2F5D50",
-          borderRadius: 36,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            color: "#F3EBE0",
-            fontSize: 110,
-            fontWeight: 600,
-            lineHeight: 1,
-            fontFamily: "Georgia, serif",
-          }}
-        >
-          ♔
-        </div>
-      </div>
-    ),
-    { ...size },
+    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#2f5d50" }}>
+      {cloneElement(mark, { width: 130, height: 130 })}
+    </div>,
+    size,
   );
 }

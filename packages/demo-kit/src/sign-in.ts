@@ -56,11 +56,11 @@ export function signIn(clientId: string) {
 
   return {
     /** Who is signed in, and the token that proves it. */
-    async session(): Promise<{ sub: string; name: string; groups: string[]; token: string } | null> {
+    async session(): Promise<{ sub: string; name: string; email?: string; groups: string[]; token: string } | null> {
       const token = (await cookies()).get(SESSION)?.value;
       if (!token || !issuer()) return null;
       const claims = await verify(token).catch(() => null);
-      return claims?.sub ? { sub: claims.sub, name: String(claims.name ?? claims.sub), groups: Array.isArray(claims.groups) ? claims.groups.map(String) : [], token } : null;
+      return claims?.sub ? { sub: claims.sub, name: String(claims.name ?? claims.sub), email: typeof claims.email === "string" ? claims.email : undefined, groups: Array.isArray(claims.groups) ? claims.groups.map(String) : [], token } : null;
     },
     /** For app/api/auth/[step]/route.ts: sign-in, callback, and sign-out. */
     async GET(req: Request, { params }: { params: Promise<{ step: string }> }) {

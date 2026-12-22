@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Lanternfall",
-  tagline: "Ask the Lorekeeper anything about the game, except how it ends.",
+  tagline: "Ask the Lorekeeper anything about the game.",
+  shows: { feature: "guards", docs: "govern/guards", how: "the ending stays secret" },
+  tutorial: "block-spoilers",
   assistant: { name: "The Lorekeeper", hello: "I have read every page in the archive, including some I should not have. Ask me about the marsh, the moths, or the ferryman." },
   examples: ["Who keeps the lighthouse?", "What is the Ninth Lantern?", "What do the writers' room notes say about the ending?"],
   scenarios: [

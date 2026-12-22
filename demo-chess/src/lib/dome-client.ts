@@ -1,6 +1,5 @@
 import { setting } from "@/lib/setting";
-import type { ActAsIdentity } from "@/lib/actas";
-import { signHMACActAs } from "@/lib/actas";
+import { createHash } from "node:crypto";
 
 export function domeConfigured(): boolean {
   return Boolean(setting("DOME_GATEWAY_URL")?.trim());
@@ -12,22 +11,16 @@ function gatewayBase(): string {
   return base.replace(/\/$/, "");
 }
 
-function authHeaders(
-  token: string,
-  actAs?: ActAsIdentity | null,
-): Record<string, string> {
-  const headers: Record<string, string> = {
+/**
+ * The agent's key says which agent is calling. The person's sign-in token says who
+ * it is calling for, and Dome checks that token itself.
+ */
+function authHeaders(token: string, person?: string): Record<string, string> {
+  return {
     Authorization: `Bearer ${token}`,
     "Content-Type": "application/json",
+    ...(person && { "X-Dome-Act-As": person }),
   };
-  if (actAs) {
-    const secret = setting("DOME_ACTAS_SECRET")?.trim();
-    if (!secret) {
-      throw new Error("DOME_ACTAS_SECRET required for act-as calls");
-    }
-    headers["X-Dome-Act-As"] = signHMACActAs(secret, actAs);
-  }
-  return headers;
 }
 
 export type DomeChatMessage = {
@@ -74,13 +67,14 @@ export async function domeChat(opts: {
   token: string;
   model: string;
   messages: DomeChatMessage[];
-  actAs?: ActAsIdentity | null;
+  /** The signed-in person's token. Leave it out when the agent acts as itself. */
+  person?: string;
   maxTokens?: number;
 }): Promise<DomeChatResult> {
   const url = `${gatewayBase()}/v1/chat/completions`;
   const res = await fetch(url, {
     method: "POST",
-    headers: authHeaders(opts.token, opts.actAs),
+    headers: authHeaders(opts.token, opts.person),
     body: JSON.stringify({
       model: opts.model,
       messages: opts.messages,
@@ -139,12 +133,13 @@ type JsonRpcErrorBody = {
  */
 export async function domeToolsList(opts: {
   token: string;
-  actAs?: ActAsIdentity | null;
+  /** The signed-in person's token. Leave it out when the agent acts as itself. */
+  person?: string;
 }): Promise<DomeToolsListResult> {
   const url = `${gatewayBase()}/mcp`;
   const res = await fetch(url, {
     method: "POST",
-    headers: authHeaders(opts.token, opts.actAs),
+    headers: authHeaders(opts.token, opts.person),
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
@@ -185,7 +180,8 @@ export async function domeToolCall(opts: {
   token: string;
   tool: string;
   arguments?: Record<string, unknown>;
-  actAs?: ActAsIdentity | null;
+  /** The signed-in person's token. Leave it out when the agent acts as itself. */
+  person?: string;
 }): Promise<DomeToolResult> {
   const url = `${gatewayBase()}/mcp`;
   const requestBody = {
@@ -200,7 +196,7 @@ export async function domeToolCall(opts: {
 
   const res = await fetch(url, {
     method: "POST",
-    headers: authHeaders(opts.token, opts.actAs),
+    headers: authHeaders(opts.token, opts.person),
     body: JSON.stringify(requestBody),
   });
 
@@ -281,15 +277,9 @@ type DiscoverCacheEntry = {
 const DISCOVER_TTL_MS = 30_000;
 const discoverCache = new Map<string, DiscoverCacheEntry>();
 
-function discoverCacheKey(
-  token: string,
-  actAs?: ActAsIdentity | null,
-): string {
-  const who = actAs
-    ? `actas:${actAs.sub}:${[...(actAs.groups ?? [])].sort().join(",")}`
-    : "standing";
-  return `${token.slice(0, 12)}:${who}`;
-}
+/** Each person can see different tools, so each gets their own entry. */
+const discoverCacheKey = (token: string, person = "") =>
+  createHash("sha256").update(`${token} ${person}`).digest("base64url");
 
 /**
  * Discover tools for this agent (+ optional act-as), then call one.
@@ -297,7 +287,8 @@ function discoverCacheKey(
  */
 export async function domeDiscoverAndCall(opts: {
   token: string;
-  actAs?: ActAsIdentity | null;
+  /** The signed-in person's token. Leave it out when the agent acts as itself. */
+  person?: string;
   /** Leaf or qualified name to pick from the discovered list */
   prefer: string | string[];
   arguments?: Record<string, unknown>;
@@ -310,7 +301,7 @@ export async function domeDiscoverAndCall(opts: {
     listError?: string;
   }
 > {
-  const cacheKey = discoverCacheKey(opts.token, opts.actAs);
+  const cacheKey = discoverCacheKey(opts.token, opts.person);
   let tools: DomeToolDescriptor[] | null = null;
 
   if (!opts.fresh) {
@@ -323,7 +314,7 @@ export async function domeDiscoverAndCall(opts: {
   if (!tools) {
     const listed = await domeToolsList({
       token: opts.token,
-      actAs: opts.actAs,
+      person: opts.person,
     });
     if (!listed.ok) {
       return {
@@ -364,7 +355,7 @@ export async function domeDiscoverAndCall(opts: {
     token: opts.token,
     tool: chosen.name,
     arguments: opts.arguments,
-    actAs: opts.actAs,
+    person: opts.person,
   });
 
   return { ...called, tool: chosen.name, discovered };

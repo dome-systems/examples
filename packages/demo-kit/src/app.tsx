@@ -3,17 +3,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AIBubble, AIBubbleContent, AIComposer, AIComposerFooter, AIComposerSend, AIComposerTextarea, AIMessage, AIMessageContent, AISuggestion, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@dome-systems/ds-demos/components";
 import { ChevronDown, PencilSquare } from "@dome-systems/ds-demos/icons";
+import { tutorialUrl } from "./base";
 import { keepChat, loadChat, sendChat, startOver } from "./client";
-import { Guide } from "./guide";
+import { Foot } from "./foot";
+import { Guide, useGuide } from "./guide";
+import { PhoneMenu } from "./menu";
 import { PeopleSwitch } from "./people";
 import { Panel, Summary } from "./trace";
 import type { Demo, Step, Turn } from "./types";
 
-type Frame = { demo: Demo; mark: ReactNode; /** Who is signed in, and their name. */ current?: string; name?: string; children: ReactNode };
+type Frame = { demo: Demo; mark: ReactNode; /** Who is signed in, and their name. */ current?: string; name?: string; /** Another panel is open where the guide goes, and how to close it. */ covered?: boolean; onUncover?: () => void; children: ReactNode };
 
 /** The bar and the guide, around whatever a demo shows. */
-export function DemoFrame({ demo, mark, current, name, children }: Frame) {
-  const [guide, setGuide] = useState(false);
+export function DemoFrame({ demo, mark, current, name, covered, onUncover, children }: Frame) {
+  const [at, setAt] = useGuide();
   const [resetting, setResetting] = useState(false);
   const [problem, setProblem] = useState("");
   const reset = async () => {
@@ -29,23 +32,30 @@ export function DemoFrame({ demo, mark, current, name, children }: Frame) {
           <span className="dk-mark">{mark}</span>
           <strong className="text-label-1">{demo.name}</strong>
         </div>
-        <div className="dk-row">
-          {demo.people && <PeopleSwitch people={demo.people} current={current} name={name} />}
-          <button type="button" className="dk-guide-button text-label-3" onClick={() => setGuide(true)}>
+        <nav className="dk-tools" aria-label="About this demo">
+          <button type="button" className="text-label-3" aria-expanded={at !== null && !covered} onClick={() => (onUncover?.(), setAt(at === null || covered ? Math.max(at ?? 0, 0) : null))}>
             Guide
           </button>
-          <button type="button" className="dk-guide-button text-label-3" disabled={resetting} title="Clear every chat and tool call, and start again" onClick={reset}>
+          <a className="text-label-3" href={tutorialUrl(demo)} target="_blank" rel="noreferrer">
+            Tutorial
+          </a>
+          <button type="button" className="text-label-3" disabled={resetting} title="Clear every chat and tool call, and start again" onClick={reset}>
             Reset demo
           </button>
-        </div>
+        </nav>
+        {demo.people && <PeopleSwitch people={demo.people} current={current} name={name} />}
+        <PhoneMenu demo={demo} current={current} name={name} resetting={resetting} onReset={reset} />
       </header>
       {problem && (
         <p className="dk-notice text-body-3" role="alert">
           The demo was not reset. {problem}
         </p>
       )}
-      <div className="dk-work">{children}</div>
-      <Guide demo={demo} current={current} open={guide} onClose={() => setGuide(false)} />
+      <div className="dk-work">
+        {children}
+        {at !== null && !covered && <Guide demo={demo} current={current} at={at} onAt={setAt} />}
+      </div>
+      <Foot />
     </div>
   );
 }
@@ -54,7 +64,7 @@ export function DemoFrame({ demo, mark, current, name, children }: Frame) {
 export function DemoApp({ demo, mark, current, name }: Omit<Frame, "children">) {
   const [shown, setShown] = useState<{ id: string; steps: Step[] } | null>(null);
   return (
-    <DemoFrame demo={demo} mark={mark} current={current} name={name}>
+    <DemoFrame demo={demo} mark={mark} current={current} name={name} covered={!!shown} onUncover={() => setShown(null)}>
       <Chat demo={demo} mark={mark} current={current} shown={shown?.id} onShow={setShown} />
       {shown && <Panel steps={shown.steps} labels={demo.labels} onClose={() => setShown(null)} />}
     </DemoFrame>

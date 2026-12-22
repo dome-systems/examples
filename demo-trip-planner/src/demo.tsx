@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Detour",
-  tagline: "A trip planner that knows where to go, and asks a colleague to hold the room.",
+  tagline: "Plans your trip and holds the room.",
+  shows: { feature: "A2A", docs: "connect/a2a", how: "the planner asks a second agent to hold the room" },
+  tutorial: "hand-off-to-another-agent",
   assistant: { name: "Trip planner", hello: "Tell me how long you have and what you want to avoid. I will find the place, and the stay booker will hold the room." },
   people: [
     { sub: "dt-odette", name: "Odette Marlow", about: "who packs too many books" },

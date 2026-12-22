@@ -4,7 +4,9 @@ import type { Demo } from "@dome-demos/kit/types";
 export const demo: Demo = {
   resets: true,
   name: "Museum of Mildly Haunted Objects",
-  tagline: "Other museums can borrow our objects, once the curator has agreed.",
+  tagline: "A museum that lends out its mildly haunted objects.",
+  shows: { feature: "escalations", docs: "govern/escalations", how: "every loan waits for the curator" },
+  tutorial: "approve-a-sensitive-action",
   people: [
     { sub: "mh-ambrose", name: "Ambrose Pell", about: "who arranges the loans" },
     { sub: "mh-cordelia", name: "Cordelia Vane", about: "the curator, who has the last word" },

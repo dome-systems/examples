@@ -5,6 +5,8 @@ export const demo: Demo = {
   resets: true,
   name: "Quill & Daughter",
   tagline: "A greenhouse that gets looked after before anyone is awake.",
+  shows: { feature: "triggers", docs: "build/triggers", how: "Dome starts the keeper every morning" },
+  tutorial: "run-an-agent-every-morning",
   assistant: { name: "Greenhouse", hello: "" },
   examples: [],
   scenarios: [
@@ -18,7 +20,7 @@ export const demo: Demo = {
       title: "See what it would not do",
       steps: ["Look at the Duchess, who wants 5 litres."],
       see: "Still dry, with a note in the journal asking for a person.",
-      how: "A Rule stops the keeper at 3 litres.",
+      how: "A rule stops the keeper at 3 litres.",
     },
   ],
 };

@@ -8,10 +8,10 @@ export type Issue = { issue_id: string; patient_id: string; kind: string; detail
 
 export const opener = (i: Issue) => (i.kind === "claim" ? `I want to call about the claim for patient ${i.patient_id}` : `I want to call patient ${i.patient_id} about their booking`);
 
-export function Billing({ issues, note, requests, onStart }: { issues: Issue[]; note: string; requests: AccessRequest[]; onStart: (text: string) => void }) {
+export function Billing({ issues, note, requests, onStart }: { issues: Issue[]; note: React.ReactNode; requests: AccessRequest[]; onStart: (text: string) => void }) {
   return (
     <Page title="Open problems">
-      {note && <p className="quiet">{note}</p>}
+      {note && <div className="quiet">{note}</div>}
       {issues.map((i) => {
         const latest = requests.find((r) => r.patient_id === i.patient_id);
         return (

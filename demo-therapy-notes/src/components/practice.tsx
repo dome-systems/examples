@@ -8,11 +8,14 @@ import { clearChats } from "@/lib/chats";
 import { api, day } from "@/lib/client";
 import type { Step, ToolStep } from "@/lib/dome";
 import { CAST, type Person } from "@/lib/people";
+import { TUTORIAL } from "@/lib/scenarios";
 import { Billing, opener, type Issue } from "./billing";
 import { Face, Mark } from "./brand";
 import { Chat } from "./chat";
 import { Decisions } from "./decisions";
-import { Guide } from "./guide";
+import { Foot } from "./foot";
+import { Guide, useGuide } from "./guide";
+import { PhoneMenu } from "./menu";
 import { Patients, type Session } from "./patients";
 import { Records } from "./records";
 import { Panel } from "./trace";
@@ -26,13 +29,24 @@ const TABS = {
 /** Load a list through Dome when the screen opens. */
 function useList<T>(tool: string, key: string) {
   const [items, setItems] = useState<T[] | null>(null);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useState<string>();
   useEffect(() => {
     api<ToolStep>("/api/tool", { tool, args: {} })
-      .then((s) => (s.outcome === "returned" ? setItems((s.received as Record<string, T[]>)[key]) : setProblem(s.reason ?? "Dome refused this list.")))
+      .then((s) => (s.outcome === "returned" ? setItems((s.received as Record<string, T[]>)[key]) : setProblem(s.reason ?? "No reason given.")))
       .catch((e: Error) => setProblem(e.message));
   }, [tool, key]);
-  return { items: items ?? [], note: problem || (items ? "" : "Loading.") };
+  const note = problem ? (
+    <>
+      This list did not load. Refresh the page to try again.
+      <details>
+        <summary>Details</summary>
+        <pre>{problem}</pre>
+      </details>
+    </>
+  ) : items ? null : (
+    "Loading."
+  );
+  return { items: items ?? [], note };
 }
 
 export function Practice({ person }: { person: Person }) {
@@ -42,7 +56,7 @@ export function Practice({ person }: { person: Person }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [steps, setSteps] = useState<Step[] | null>(null);
-  const [guide, setGuide] = useState(false);
+  const [at, setAt] = useGuide();
   const [reset, setReset] = useState<"" | "busy" | "failed">("");
   const list = useList<Session | Issue>(admin ? "notes/list_billing_issues" : "notes/list_sessions", admin ? "issues" : "sessions");
   const sessions = admin ? [] : (list.items as Session[]);
@@ -63,6 +77,18 @@ export function Practice({ person }: { person: Person }) {
 
   // An open panel follows the newest reply.
   const answered = useCallback((latest: Step[]) => (setSteps((open) => open && latest), void refresh()), [refresh]);
+
+  const resetLabel = reset === "failed" ? "Not reset. Try again" : "Reset demo";
+  const startOver = async () => {
+    setReset("busy");
+    try {
+      await api("/api/reset", {});
+      clearChats();
+      window.location.reload();
+    } catch {
+      setReset("failed");
+    }
+  };
 
   const thread = admin ? "general" : patient;
   const setDraft = useCallback((text: string) => setDrafts((d) => ({ ...d, [thread]: text })), [thread]);
@@ -95,37 +121,34 @@ export function Practice({ person }: { person: Person }) {
             ))}
           </TabsList>
         </Tabs>
-        <nav aria-label="Switch person">
+        <nav className="tools" aria-label="About this demo">
+          <button type="button" aria-expanded={at !== null && !steps} onClick={() => (setSteps(null), setAt(at === null || steps ? Math.max(at ?? 0, 0) : null))}>
+            Guide
+          </button>
+          <a href={TUTORIAL} target="_blank" rel="noreferrer">
+            Tutorial
+          </a>
+          <button
+            type="button"
+            disabled={reset === "busy"}
+            title="Clear every chat, tool call, and request, and start again"
+            onClick={startOver}
+          >
+            {resetLabel}
+          </button>
+        </nav>
+        <nav className="people" aria-label="Switch person">
           {CAST.map((p) => (
             <a key={p.sub} href={`${base}/api/auth/sign-in?person=${p.sub}`} aria-current={p.sub === person.sub ? "true" : undefined} title={`${p.sub === person.sub ? "Signed in as" : "Switch to"} ${p.name}, ${p.title.toLowerCase()}`}>
               <Face name={p.name} sub={p.sub} />
               <span>{p.name.split(" ")[0]}</span>
             </a>
           ))}
-          <button type="button" onClick={() => setGuide(true)}>
-            Guide
-          </button>
-          <button
-            type="button"
-            disabled={reset === "busy"}
-            title="Clear every chat, tool call, and request, and start again"
-            onClick={async () => {
-              setReset("busy");
-              try {
-                await api("/api/reset", {});
-                clearChats();
-                window.location.reload();
-              } catch {
-                setReset("failed");
-              }
-            }}
-          >
-            {reset === "failed" ? "Not reset. Try again" : "Reset demo"}
-          </button>
           <a className="leave" href={`${base}/api/auth/sign-out`}>
             Sign out
           </a>
         </nav>
+        <PhoneMenu person={person} reset={resetLabel} busy={reset === "busy"} onReset={startOver} />
       </header>
       <div className="work">
         {(tab === "Sessions" || tab === "Patient records" || (tab === "Chat" && !admin)) && <Patients sessions={sessions} note={list.note} chosen={patient} role={person.role} onChoose={choose} />}
@@ -145,13 +168,15 @@ export function Practice({ person }: { person: Person }) {
               onAnswered={answered}
             />
           )}
-          {(tab === "Sessions" || tab === "Patient records") && <Records key={patient} patient={patient} sessions={sessions} canDelete={person.role === "therapist"} onSteps={setSteps} />}
+          {(tab === "Sessions" || tab === "Patient records") && <Records key={patient} patient={patient} sessions={sessions} note={list.note} canDelete={person.role === "therapist"} onSteps={setSteps} />}
           {tab === "Billing" && <Billing issues={issues} note={list.note} requests={requests} onStart={(text) => (setDraft(text), setTab("Chat"))} />}
           {tab === "Decisions" && <Decisions requests={requests} onDecided={refresh} />}
         </main>
         {steps && <Panel steps={steps} onClose={() => setSteps(null)} />}
+        {/* It sits where the steps of a reply do, and gives way to them. */}
+        {!steps && at !== null && <Guide current={person.sub} at={at} onAt={setAt} />}
       </div>
-      <Guide open={guide} onClose={() => setGuide(false)} current={person.sub} />
+      <Foot />
     </div>
   );
 }

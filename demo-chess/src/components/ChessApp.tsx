@@ -1,501 +1,252 @@
 "use client";
 
-import { base } from "@/lib/base";
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
+import { Button, ToggleGroup, ToggleGroupItem } from "@dome-systems/ds-demos/components";
+import { DemoFrame, Panel, Summary } from "@dome-demos/kit/ui";
+import type { Step } from "@dome-demos/kit/types";
 import { CoachPanel } from "@/components/CoachPanel";
-import { EvalBar } from "@/components/EvalBar";
-import { OpponentSkillPicker } from "@/components/OpponentSkillPicker";
-import type { PublicUser } from "@/lib/auth";
-import {
-  defaultSkillForUser,
-  type OpponentSkill,
-} from "@/lib/dome-broker";
-import { clearSession, loadSession, saveSession } from "@/lib/persist";
-import type {
-  ChatMessage,
-  EvalSnapshot,
-  QuotaState,
-  StockfishMode,
-} from "@/lib/types";
+import { demo, mark } from "@/demo";
+import type { UserProfile } from "@/lib/types";
+import { base } from "@/lib/base";
+import { defaultSkillForUser, isOpponentSkill, OPPONENT_SKILLS, type OpponentSkill } from "@/lib/dome-broker";
+import { loadGame, saveGame } from "@/lib/persist";
+import type { ChatMessage, EvalSnapshot, OpponentMove } from "@/lib/types";
 
-function newId() {
-  return crypto.randomUUID();
+/** What the server says an agent did. Fields are missing when a call did not go through Dome. */
+type Trace = { tool?: string; pool?: string; model?: string | null; engine?: unknown; depth?: number; quota?: { state: string } };
+
+function stepsOf(trace: Trace, by: string): Step[] {
+  const steps: Step[] = [];
+  if (trace.tool) steps.push({ kind: "tool", tool: trace.tool, arguments: trace.depth ? { depth: `depth ${trace.depth}` } : {}, outcome: "returned", received: trace.engine, by });
+  if (trace.quota?.state === "exceeded") steps.push({ kind: "model", outcome: "limited", asked: [], model: trace.pool, by });
+  else if (trace.model && trace.pool) steps.push({ kind: "model", outcome: trace.model.startsWith("model error") ? "error" : "answered", asked: [], model: `${trace.pool}, ${trace.model}`, by });
+  return steps;
 }
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+async function post<T>(path: string, body: unknown): Promise<T & { error?: string }> {
+  const res = await fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  if (res.status === 401) window.location.reload();
+  return res.json();
 }
 
-type Props = {
-  user: PublicUser;
-};
+function lead(cp: number) {
+  if (Math.abs(cp) < 30) return "The position is even";
+  return `${cp > 0 ? "White" : "Black"} is ahead by ${(Math.abs(cp) / 100).toFixed(1)} pawns`;
+}
 
-export function ChessApp({ user }: Props) {
+function Score({ score }: { score: EvalSnapshot | null }) {
+  if (score?.scoreCp == null) return null;
+  const white = 50 + Math.max(-500, Math.min(500, score.scoreCp)) / 10;
+  return (
+    <div className="score text-body-3">
+      <div aria-hidden="true">
+        <div style={{ width: `${white}%` }} />
+      </div>
+      <span>{lead(score.scoreCp)}</span>
+    </div>
+  );
+}
+
+export function ChessApp({ user }: { user: UserProfile }) {
   const [game, setGame] = useState(() => new Chess());
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: newId(),
-      role: "coach",
-      text: `Signed in as ${user.name.split(" ")[0]} (${user.level}). You play White. Pick an opponent skill — Dome routes the standing agent to a different model pool for each.`,
-      at: Date.now(),
-    },
-  ]);
-  const [pending, setPending] = useState(false);
-  const [opponentThinking, setOpponentThinking] = useState(false);
-  const [evalSnap, setEvalSnap] = useState<EvalSnapshot | null>(null);
-  const [stockfishMode, setStockfishMode] = useState<StockfishMode | null>(
-    null,
-  );
-  const [quota, setQuota] = useState<QuotaState>({
-    source: "dome",
-    state: "ok",
-  });
-  const [lastOpponentMove, setLastOpponentMove] = useState<string | null>(
-    null,
-  );
-  const [opponentSkill, setOpponentSkill] = useState<OpponentSkill>(() =>
-    defaultSkillForUser(user.level),
-  );
-  const [routedModel, setRoutedModel] = useState<string | null>(null);
-  const [routeSource, setRouteSource] = useState<
-    "stub" | "dome-broker" | null
-  >(null);
-  // Nothing is written back to localStorage until the restore pass has run,
-  // otherwise the empty initial state would overwrite a saved game.
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [thinking, setThinking] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [score, setScore] = useState<EvalSnapshot | null>(null);
+  const [reply, setReply] = useState<OpponentMove | null>(null);
+  const [skill, setSkill] = useState<OpponentSkill>(() => defaultSkillForUser(user.level));
+  const [picked, setPicked] = useState<string | null>(null);
+  const [shown, setShown] = useState<{ id: string; steps: Step[] } | null>(null);
+  // Nothing is saved until the saved game has been read, or the empty board would replace it.
   const [restored, setRestored] = useState(false);
+  // Replies to an earlier game are ignored.
+  const round = useRef(0);
+  const person = demo.people?.find((p) => p.sub === user.id);
+  const first = user.name.split(" ")[0];
 
-  // Guard against stale replies if the player hits New game mid-think.
-  const gameIdRef = useRef(0);
-  const skillRef = useRef(opponentSkill);
-  skillRef.current = opponentSkill;
-
-  const fen = game.fen();
-  const playerToMove = game.turn() === "w";
-
-  const status = useMemo(() => {
-    if (game.isCheckmate()) {
-      return game.turn() === "w"
-        ? "Checkmate — opponent wins"
-        : "Checkmate — you win";
-    }
-    if (game.isDraw()) return "Draw";
-    if (opponentThinking) {
-      return `Opponent thinking… (${opponentSkill})`;
-    }
-    if (game.isCheck()) return "Check";
-    return playerToMove ? "Your move (White)" : "Black to move";
-  }, [game, opponentThinking, opponentSkill, playerToMove]);
-
-  const refreshEval = useCallback(async (nextFen: string) => {
-    try {
-      const res = await fetch(base + "/api/stockfish/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fen: nextFen }),
-      });
-      const data = (await res.json()) as EvalSnapshot & {
-        mode?: StockfishMode;
-      };
-      if (data.mode) setStockfishMode(data.mode);
-      setEvalSnap(data);
-    } catch {
-      setEvalSnap({
-        scoreCp: null,
-        bestMove: null,
-        depth: null,
-        error: "Eval request failed",
-      });
-    }
+  const measure = useCallback(async (fen: string) => {
+    const mine = round.current;
+    const next = await post<EvalSnapshot>("/api/stockfish/analyze", { fen }).catch(() => null);
+    if (mine === round.current) setScore(next?.error ? null : next);
   }, []);
 
-  const playOpponent = useCallback(
-    async (afterPlayerFen: string, id: number) => {
-      setOpponentThinking(true);
-      setLastOpponentMove(null);
+  const playBlack = useCallback(
+    async (pgn: string, level: OpponentSkill) => {
+      const mine = round.current;
+      const next = new Chess();
+      next.loadPgn(pgn);
+      setThinking(true);
+      setProblem("");
       try {
-        const res = await fetch(base + "/api/opponent/move", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            fen: afterPlayerFen,
-            skill: skillRef.current,
-          }),
-        });
-        const data = (await res.json()) as {
-          from?: string;
-          to?: string;
-          promotion?: string;
-          bestMove?: string;
-          error?: string;
-          mode?: StockfishMode;
-          route?: {
-            model: string;
-            source: "stub" | "dome-broker";
-            skill: OpponentSkill;
-            depth: number;
-          };
-          pickedRank?: number;
-        };
-        if (id !== gameIdRef.current) return;
-        if (data.mode) setStockfishMode(data.mode);
-        if (data.route) {
-          setRoutedModel(data.route.model);
-          setRouteSource(data.route.source);
-        }
-        if (!res.ok || !data.from || !data.to) {
-          setMessages((m) => [
-            ...m,
-            {
-              id: newId(),
-              role: "coach",
-              text: `Opponent agent failed: ${data.error ?? "no move"}`,
-              at: Date.now(),
-            },
-          ]);
-          return;
-        }
-
-        const next = new Chess(afterPlayerFen);
-        let san: string | null = null;
-        try {
-          const move = next.move({
-            from: data.from as Square,
-            to: data.to as Square,
-            promotion: (data.promotion as "q" | "r" | "b" | "n") ?? "q",
-          });
-          if (!move) {
-            setMessages((m) => [
-              ...m,
-              {
-                id: newId(),
-                role: "coach",
-                text: `Opponent returned an illegal move (${data.bestMove}).`,
-                at: Date.now(),
-              },
-            ]);
-            return;
-          }
-          san = move.san;
-        } catch {
-          setMessages((m) => [
-            ...m,
-            {
-              id: newId(),
-              role: "coach",
-              text: `Opponent returned an illegal move (${data.bestMove}).`,
-              at: Date.now(),
-            },
-          ]);
-          return;
-        }
-
-        if (id !== gameIdRef.current) return;
+        const data = await post<Trace & { from?: string; to?: string; promotion?: string }>("/api/opponent/move", { fen: next.fen(), skill: level });
+        if (mine !== round.current) return;
+        if (!data.from || !data.to) throw new Error(data.error);
+        const move = next.move({ from: data.from, to: data.to, promotion: data.promotion ?? "q" });
+        const steps = stepsOf(data, "opponent-stockfish, acting for nobody");
         setGame(next);
-        setLastOpponentMove(san);
-        void refreshEval(next.fen());
+        setReply({ san: move.san, steps });
+        setShown((open) => (open?.id === "opponent" ? { id: "opponent", steps } : open));
+        if (!next.isGameOver()) void measure(next.fen());
       } catch {
-        if (id !== gameIdRef.current) return;
-        setMessages((m) => [
-          ...m,
-          {
-            id: newId(),
-            role: "coach",
-            text: "Opponent agent request failed.",
-            at: Date.now(),
-          },
-        ]);
+        if (mine === round.current) setProblem("The opponent did not move.");
       } finally {
-        if (id === gameIdRef.current) setOpponentThinking(false);
+        if (mine === round.current) setThinking(false);
       }
     },
-    [refreshEval],
+    [measure],
   );
 
   useEffect(() => {
-    const saved = loadSession(user.id);
+    const saved = loadGame(user.id);
+    if (saved) {
+      const resumed = new Chess();
+      resumed.loadPgn(saved.pgn);
+      // The server cannot read this tab's storage, so it can only happen after the page loads.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGame(resumed);
+      setMessages(saved.messages);
+      setSkill(saved.skill);
+      setScore(saved.score);
+      setReply(saved.reply);
+      // A refresh during Black's turn loses the request, so ask again.
+      if (resumed.turn() === "b" && !resumed.isGameOver()) void playBlack(resumed.pgn(), saved.skill);
+    }
     setRestored(true);
-    if (!saved) return;
-
-    const resumed = new Chess();
-    try {
-      if (saved.pgn) resumed.loadPgn(saved.pgn);
-    } catch {
-      clearSession(user.id);
-      return;
-    }
-
-    setGame(resumed);
-    if (saved.messages.length) setMessages(saved.messages);
-    setOpponentSkill(saved.opponentSkill ?? defaultSkillForUser(user.level));
-    // Quota status is whatever Dome last said; ignore pre-Dome saved shapes.
-    if (saved.quota?.state) setQuota(saved.quota);
-    setEvalSnap(saved.evalSnap ?? null);
-    setLastOpponentMove(saved.lastOpponentMove ?? null);
-    setStockfishMode(saved.stockfishMode ?? null);
-    setRoutedModel(saved.routedModel ?? null);
-    setRouteSource(saved.routeSource ?? null);
-
-    // A reload during the opponent's turn loses the in-flight request, which
-    // would leave the board frozen on Black. Ask the agent again.
-    if (resumed.turn() === "b" && !resumed.isGameOver()) {
-      void playOpponent(resumed.fen(), gameIdRef.current);
-    }
-  }, [user.id, user.level, playOpponent]);
+  }, [user.id, playBlack]);
 
   useEffect(() => {
-    if (!restored) return;
-    saveSession(user.id, {
-      pgn: game.pgn(),
-      messages,
-      opponentSkill,
-      quota,
-      evalSnap,
-      lastOpponentMove,
-      stockfishMode,
-      routedModel,
-      routeSource,
-    });
-  }, [
-    restored,
-    user.id,
-    game,
-    messages,
-    opponentSkill,
-    quota,
-    evalSnap,
-    lastOpponentMove,
-    stockfishMode,
-    routedModel,
-    routeSource,
-  ]);
+    if (restored) saveGame(user.id, { pgn: game.pgn(), messages, skill, score, reply });
+  }, [restored, user.id, game, messages, skill, score, reply]);
 
-  const onPieceDrop = useCallback(
-    ({
-      sourceSquare,
-      targetSquare,
-    }: {
-      sourceSquare: string;
-      targetSquare: string | null;
-    }) => {
-      if (!targetSquare || opponentThinking) return false;
-      if (game.turn() !== "w") return false;
+  const yours = game.turn() === "w" && !thinking && !game.isGameOver();
 
-      const next = new Chess(game.fen());
-      try {
-        const move = next.move({
-          from: sourceSquare as Square,
-          to: targetSquare as Square,
-          promotion: "q",
-        });
-        if (!move) return false;
-      } catch {
-        return false;
-      }
-
-      const id = gameIdRef.current;
-      setGame(next);
-      void refreshEval(next.fen());
-
-      if (!next.isGameOver()) {
-        void playOpponent(next.fen(), id);
-      }
-      return true;
-    },
-    [game, opponentThinking, playOpponent, refreshEval],
-  );
-
-  const resetGame = () => {
-    gameIdRef.current += 1;
-    setOpponentThinking(false);
-    setLastOpponentMove(null);
-    setGame(new Chess());
-    setEvalSnap(null);
-    setMessages([
-      {
-        id: newId(),
-        role: "coach",
-        text: "New game. You are White; the standing opponent agent takes Black.",
-        at: Date.now(),
-      },
-    ]);
-  };
-
-  const signOut = async () => {
-    clearSession(user.id);
-    await fetch(base + "/api/auth/logout", { method: "POST" });
-    window.location.reload();
-  };
-
-  const askCoach = async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || pending) return;
-
-    setMessages((m) => [
-      ...m,
-      { id: newId(), role: "user", text: trimmed, at: Date.now() },
-    ]);
-    setPending(true);
-
+  const move = (from: string, to: string | null) => {
+    setPicked(null);
+    if (!to || !yours) return false;
+    const next = new Chess();
+    next.loadPgn(game.pgn());
     try {
-      const res = await fetch(base + "/api/coach", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: trimmed,
-          fen: game.fen(),
-          pgn: game.pgn(),
-        }),
-      });
-      const data = (await res.json()) as {
-        reply?: string;
-        error?: string;
-        mode?: StockfishMode;
-        quota?: QuotaState;
-      };
-      if (data.mode) setStockfishMode(data.mode);
-      if (data.quota) setQuota(data.quota);
-      setMessages((m) => [
-        ...m,
-        {
-          id: newId(),
-          role: "coach",
-          text: data.reply ?? data.error ?? "No reply",
-          at: Date.now(),
-        },
-      ]);
+      next.move({ from, to, promotion: "q" });
     } catch {
-      setMessages((m) => [
-        ...m,
-        {
-          id: newId(),
-          role: "coach",
-          text: "Coach request failed — is the app API running?",
-          at: Date.now(),
-        },
-      ]);
-    } finally {
-      setPending(false);
+      return false;
     }
+    setGame(next);
+    setReply(null);
+    if (!next.isGameOver()) {
+      void measure(next.fen());
+      void playBlack(next.pgn(), skill);
+    }
+    return true;
   };
+
+  // Select a piece and then a square, for anyone who would rather not drag.
+  const select = (square: string) => {
+    if (!yours) return;
+    if (game.get(square as Square)?.color === "w") setPicked(square === picked ? null : square);
+    else if (picked) move(picked, square);
+  };
+
+  const restart = () => {
+    round.current += 1;
+    setGame(new Chess());
+    setThinking(false);
+    setProblem("");
+    setScore(null);
+    setReply(null);
+    setPicked(null);
+    setShown((open) => (open?.id === "opponent" ? null : open));
+  };
+
+  const ask = async (text: string) => {
+    setMessages((m) => [...m, { id: crypto.randomUUID(), role: "user", text }]);
+    setAsking(true);
+    const data = await post<Trace & { reply?: string }>("/api/coach", { message: text, fen: game.fen(), pgn: game.pgn() }).catch(() => ({ error: "The coach did not answer. Ask again." }) as Trace & { reply?: string; error?: string });
+    const steps = stepsOf(data, `chess-coach, acting for ${first}`);
+    const answer: ChatMessage = { id: crypto.randomUUID(), role: "coach", text: data.reply ?? data.error ?? "The coach did not answer. Ask again.", steps };
+    setMessages((m) => [...m, answer]);
+    // Open steps follow the newest reply.
+    setShown((open) => (open && open.id !== "opponent" ? { id: answer.id, steps } : open));
+    setAsking(false);
+  };
+
+  const toggle = (id: string, steps: Step[]) => setShown((open) => (open?.id === id ? null : { id, steps }));
+  const status = game.isCheckmate() ? (game.turn() === "w" ? "Checkmate. Black wins" : "Checkmate. You win") : game.isDraw() ? "A draw" : thinking ? "Black is thinking" : game.isCheck() ? "You are in check" : game.turn() === "w" ? "Your move" : "Black to move";
+  const targets = picked ? game.moves({ square: picked as Square, verbose: true }).map((m) => m.to) : [];
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
-      <header className="flex flex-col gap-5 border-b border-[var(--line)] pb-5 md:flex-row md:items-start md:justify-between">
-        <div>
-          <p className="text-xs font-medium tracking-[0.18em] text-[var(--accent)] uppercase">
-            Dome example · interactive · delegated + standing
-          </p>
-          <h1 className="font-[family-name:var(--font-display)] text-4xl leading-none tracking-tight md:text-5xl">
-            Chess Coach
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-black/65">
-            Two agents on one board: the coach acts as you (delegated); the
-            opponent is standing and Dome routes its model pool from the skill
-            you pick.
-          </p>
+    <DemoFrame demo={demo} mark={mark} current={user.id} name={user.name} covered={!!shown} onUncover={() => setShown(null)}>
+      <main className="table">
+        <header className="dk-head">
+          <div className="dk-column dk-row">
+            <h1 className="text-label-2">
+              Your game
+              <span className="text-body-3">
+                You are {user.name}, {person?.about ?? `a ${user.level.toLowerCase()}`}
+              </span>
+            </h1>
+            {game.history().length > 0 && (
+              <Button size="sm" emphasis="ghost" onClick={restart}>
+                New game
+              </Button>
+            )}
+          </div>
+        </header>
+        <div className="game">
+          <div className="dk-row">
+            <strong className="text-label-1" role="status">
+              {status}
+            </strong>
+            <ToggleGroup aria-label="Opponent" value={[skill]} disabled={thinking} onValueChange={(value: unknown[]) => isOpponentSkill(value[0]) && setSkill(value[0])}>
+              {OPPONENT_SKILLS.map((s) => (
+                <ToggleGroupItem key={s.id} value={s.id} title={s.detail}>
+                  {s.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          <div className="board">
+            <Chessboard
+              options={{
+                id: "board",
+                position: game.fen(),
+                allowDragging: yours,
+                canDragPiece: ({ piece }) => piece.pieceType.startsWith("w"),
+                onPieceDrop: ({ sourceSquare, targetSquare }) => move(sourceSquare, targetSquare),
+                onSquareClick: ({ square }) => select(square),
+                squareStyles: Object.fromEntries([
+                  ...targets.map((t) => [t, { boxShadow: "inset 0 0 0 4px rgb(47 93 80 / 0.55)" }]),
+                  ...(picked ? [[picked, { backgroundColor: "rgb(47 93 80 / 0.45)" }]] : []),
+                ]),
+                darkSquareStyle: { backgroundColor: "var(--board-dark)" },
+                lightSquareStyle: { backgroundColor: "var(--board-light)" },
+              }}
+            />
+          </div>
+          {!game.isGameOver() && <Score score={score} />}
+          <div className="dk-row text-body-2">
+            {problem ? (
+              <>
+                <span role="alert">{problem}</span>
+                <Button size="sm" emphasis="low" onClick={() => void playBlack(game.pgn(), skill)}>
+                  Try again
+                </Button>
+              </>
+            ) : reply ? (
+              <>
+                <span>Black played {reply.san}</span>
+                {reply.steps.length > 0 && <Summary steps={reply.steps} open={shown?.id === "opponent"} onOpen={() => toggle("opponent", reply.steps)} />}
+              </>
+            ) : (
+              game.history().length === 0 && <span className="dk-connected">You play White. Drag a piece, or select it and then a square.</span>
+            )}
+          </div>
         </div>
-
-        <div className="flex shrink-0 flex-col items-stretch gap-3 md:items-end">
-          <div className="flex items-center gap-2.5 rounded-lg border border-[var(--line)] bg-white/55 px-3 py-2">
-            <span
-              aria-hidden
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-semibold tracking-wide text-white"
-            >
-              {initials(user.name)}
-            </span>
-            <span className="min-w-0">
-              <span className="block text-sm leading-tight font-medium">
-                {user.name}
-              </span>
-              <span className="block text-[11px] leading-tight text-black/55">
-                {user.level} · {user.rating} · depth {user.maxDepth}
-              </span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={resetGame}
-              className="h-9 rounded-md border border-[var(--accent)] bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[#25493f]"
-            >
-              New game
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="h-9 rounded-md border border-[var(--line)] bg-white/50 px-3 text-sm font-medium text-black/70 transition-colors hover:bg-white/80"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="flex flex-col gap-3">
-          <OpponentSkillPicker
-            value={opponentSkill}
-            disabled={opponentThinking}
-            routedModel={routedModel}
-            routeSource={routeSource}
-            onChange={setOpponentSkill}
-          />
-          <EvalBar snapshot={evalSnap} />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-medium">{status}</span>
-            <div className="flex items-center gap-3 text-black/50">
-              {lastOpponentMove ? (
-                <span>
-                  Opponent:{" "}
-                  <span className="text-[var(--accent)]">
-                    {lastOpponentMove}
-                  </span>
-                </span>
-              ) : null}
-              <span>
-                Stockfish:{" "}
-                {stockfishMode ? (
-                  <span className="text-[var(--accent)]">{stockfishMode}</span>
-                ) : (
-                  "—"
-                )}
-              </span>
-            </div>
-          </div>
-          <div className="overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--paper-2)] p-2 shadow-[0_20px_50px_rgba(26,23,20,0.08)] md:p-4">
-            <div className="mx-auto w-full max-w-[560px]">
-              <Chessboard
-                options={{
-                  id: "dome-chess-coach",
-                  position: fen,
-                  boardOrientation: "white",
-                  onPieceDrop,
-                  allowDragging: playerToMove && !opponentThinking,
-                  darkSquareStyle: { backgroundColor: "var(--board-dark)" },
-                  lightSquareStyle: { backgroundColor: "var(--board-light)" },
-                }}
-              />
-            </div>
-          </div>
-        </section>
-
-        <CoachPanel
-          messages={messages}
-          pending={pending}
-          user={user}
-          quota={quota}
-          onAsk={askCoach}
-        />
-      </div>
-    </div>
+      </main>
+      <CoachPanel messages={messages} pending={asking} shown={shown?.id} onShow={(m) => toggle(m.id, m.steps ?? [])} onAsk={(text) => void ask(text)} />
+      {shown && <Panel steps={shown.steps} labels={demo.labels} onClose={() => setShown(null)} />}
+    </DemoFrame>
   );
 }

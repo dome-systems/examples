@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "The Understudy",
-  tagline: "A small theatre where the show goes on, even when the lead calls in sick.",
+  tagline: "The box office of a small theatre.",
+  shows: { feature: "pools", docs: "connect/pools", how: "when one model fails, another takes over" },
+  tutorial: "switch-when-a-model-fails",
   assistant: { name: "Box office", hello: "Ask me what is on. If I sound different today, the lead is unwell and the understudy is thrilled." },
   examples: ["What is on this Friday?", "Which show is shortest?", "Are there seats for The Umbrella Heist?"],
   scenarios: [
