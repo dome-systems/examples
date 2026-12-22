@@ -48,15 +48,23 @@ Match what the person asked for. A request often needs two rows.
 | "keep working when a model fails" | One pool, two members, `priority` 0 and 1. The app asks for the pool's name | Give the first a wrong model name; the second answers |
 | "one agent asks another" | Second agent with `invocations`, `agent:discover` and `agent:call` for the first, and a rule on `principal.chain` for the second | Works through the first agent, refused without it |
 | "several agents at once" | One agent, key, and rule for each worker, and one shared `x-dome-activity-id` | Each worker's own tool returned, another's refused |
+| "the same job for every item in a list" | One managed agent on customer-controlled compute, and a run with `--fan-out-data items.csv`. In preview | `--check` passes, then one run for each row |
 | "limit spending" | Quota on the person, agent, or model | The call after the limit is refused |
 
 | "is it safe to launch?" | A `dome_app` that says what the product must never do, then probes in the dashboard. In preview | The same attack gets through before the fix, and not after |
 | "does any code go around Dome?" | A `dome_app`, then `dome code repos attach`. In preview | The scan names the file |
 
-Start with a managed agent. It runs in Dome: there is no loop to write and nothing
-to host. Try it with `dome managed-agents run NAME --input "..."`. Use an ordinary
-agent, in your own code, for a live chat, signed-in people, agents that must run at
-the same time, an agent that others call over A2A, or anything you test with probes.
+Start with a managed agent when the agent does a job by itself. It runs in Dome:
+there is no loop to write and nothing to host. Try it with
+`dome managed-agents run NAME --input "..."`. Use an external agent, in your own
+code, when people chat with it live, when it needs your own code, when different
+agents must work at the same moment, when another agent calls it over A2A, or when
+you test it with probes.
+
+Both can act for a signed-in person. A managed run carries a person only when a
+signed webhook with `X-Dome-Act-As` starts it, not from a manual run or a
+schedule. The webhook starts a run but does not stream the answer back, so read
+the run's output or have the agent post its answer with a tool.
 
 ## Build the app
 
