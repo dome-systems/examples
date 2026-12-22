@@ -74,11 +74,6 @@ export class Approvals {
     return this.requests;
   }
 
-  /** Requests that Dome's notice has not reached yet. */
-  sending() {
-    return this.requests.filter((r) => r.status === "sending").map((r) => r.id);
-  }
-
   get(id: string) {
     return this.requests.find((r) => r.id === id);
   }
@@ -105,6 +100,7 @@ export class Approvals {
   }
 
   add(request: Omit<AccessRequest, "status" | "created_at">) {
+    this.requests = this.requests.filter((r) => r.id !== request.id);
     this.requests.push({ ...request, status: "sending", created_at: new Date().toISOString() });
     const early = this.notices[request.id];
     if (early) this.attach(request.id, early);
@@ -133,6 +129,53 @@ export class Approvals {
     if (status !== "waiting") delete request.action_url;
     this.save();
   }
+}
+
+export type Store = { load: <T>(key: string) => Promise<T | undefined>; save: (key: string, value: unknown) => Promise<void> };
+type Answer = { status: "approved" | "rejected"; decided_by: string };
+type First = { id: string; until: number };
+
+/**
+ * Requests on a public site. Strangers sign in as the same invented people, so each
+ * browser has its own list. Dome cannot tell those strangers apart: the same person
+ * asking for the same patient is one request, with one notice and one decision. So
+ * the notice and the decision are shared, and each browser looks them up by ID.
+ */
+export function visitors({ load, save }: Store) {
+  const asked = (sub: string, tool: string, patient_id: string) => `asked ${sub} ${tool} ${patient_id}`;
+  return {
+    /** What one browser asked for, with whatever has happened to it since. */
+    async list(browser: string): Promise<Approvals> {
+      const mine = new Approvals((await load<Stored[]>(`requests ${browser}`)) ?? []);
+      const open = mine.all().filter((r) => r.status === "sending" || r.status === "waiting");
+      await Promise.all(
+        open.map(async ({ id, status }) => {
+          const [answer, notice] = await Promise.all([load<Answer>(`answer ${id}`), status === "sending" ? load<Notice>(`notice ${id}`) : undefined]);
+          if (notice) mine.notice(id, notice);
+          if (answer) mine.set(id, answer.status, answer.decided_by);
+        }),
+      );
+      return mine;
+    },
+    keep: (browser: string, changed: Approvals) => save(`requests ${browser}`, changed.all()),
+    notice: (id: string, notice: Notice) => save(`notice ${id}`, notice),
+    answer: (id: string, answer: Answer) => save(`answer ${id}`, answer),
+
+    /**
+     * The ID that Dome's notice carries for a call it just paused. Dome sends no second
+     * notice while a request is open, so that is the first call's ID, not this one's.
+     */
+    async first(sub: string, tool: string, patient_id: string, id: string): Promise<string> {
+      const key = asked(sub, tool, patient_id);
+      const before = await load<First>(key);
+      if (before && !(await load(`answer ${before.id}`))) {
+        const until = Date.parse((await load<Notice>(`notice ${before.id}`))?.expires_at ?? "") || before.until;
+        if (until > Date.now()) return before.id;
+      }
+      await save(key, { id, until: Date.now() + LIFETIME_MS } satisfies First);
+      return id;
+    },
+  };
 }
 
 /**

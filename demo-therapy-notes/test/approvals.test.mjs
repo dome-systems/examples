@@ -4,7 +4,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Approvals, mayDecide, verifyWebhook } from "../src/lib/approvals.ts";
+import { Approvals, mayDecide, verifyWebhook, visitors } from "../src/lib/approvals.ts";
 import { personFrom } from "../src/lib/people.ts";
 
 const theo = { sub: "theo", name: "Theo", role: "office-admin" };
@@ -89,4 +89,58 @@ test("a reset clears the list, and an open request comes back when it is asked f
   assert.equal(open.action_url, "https://dome.test/?t=one", "Dome sends one notice, so keep it");
   a.show(open.id);
   assert.equal(a.list(june).length, 1);
+});
+
+/** A public site with a shared cache. `asks` is a visitor signed in as Theo whose call Dome paused. */
+function site() {
+  const kept = new Map();
+  const v = visitors({ load: async (k) => structuredClone(kept.get(k)), save: async (k, x) => void kept.set(k, structuredClone(x)) });
+  const asks = async (browser, callId, patient_id = "P-201") => {
+    const id = await v.first("theo", "t", patient_id, callId);
+    const mine = await v.list(browser);
+    mine.add(ask(id, theo, patient_id));
+    await v.keep(browser, mine);
+    return id;
+  };
+  const sees = async (browser) => (await v.list(browser)).list(june).map((r) => r.status);
+  return { v, asks, sees };
+}
+
+test("two visitors asking for the same patient both reach June, from one notice", async () => {
+  const { v, asks, sees } = site();
+  assert.equal(await asks("a", "one"), "one");
+  assert.equal(await asks("b", "two"), "one", "Dome sends no notice for the second call");
+  assert.equal(await asks("b", "three", "P-202"), "three", "another patient is another request");
+  await v.notice("one", link("one"));
+  assert.deepEqual(await sees("a"), ["waiting"]);
+  assert.deepEqual(await sees("b"), ["sending", "waiting"]);
+  assert.equal((await v.list("b")).get("one").action_url, "https://dome.test/?t=one");
+});
+
+test("one decision answers both visitors, and the next call is a new request", async () => {
+  const { v, asks, sees } = site();
+  await asks("a", "one");
+  await asks("b", "two");
+  await v.notice("one", link("one"));
+  await v.answer("one", { status: "approved", decided_by: "June" });
+  assert.deepEqual([await sees("a"), await sees("b")], [["approved"], ["approved"]]);
+  assert.equal(await asks("b", "three"), "three");
+});
+
+test("one visitor's reset leaves the other's request alone", async () => {
+  const { v, asks, sees } = site();
+  await asks("a", "one");
+  await asks("b", "two");
+  const mine = await v.list("a");
+  mine.reset();
+  await v.keep("a", mine);
+  await v.notice("one", link("one"));
+  assert.deepEqual([await sees("a"), await sees("b")], [[], ["waiting"]]);
+});
+
+test("a request that ran out is not waited for again", async () => {
+  const { v, asks } = site();
+  await asks("a", "one");
+  await v.notice("one", { ...link("one"), expires_at: new Date(Date.now() - 1).toISOString() });
+  assert.equal(await asks("b", "two"), "two");
 });

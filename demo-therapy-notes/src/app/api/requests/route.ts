@@ -1,7 +1,7 @@
 import { mayDecide } from "@/lib/approvals";
 import { session } from "@/lib/session";
 import { browser } from "@/lib/cache";
-import { approvals, keep } from "@/lib/store";
+import { answered, approvals, keep } from "@/lib/store";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -34,8 +34,9 @@ export async function POST(req: Request) {
     const page = await res.text();
     const recorded = body.verdict === "approve" ? "This request was approved" : "This request was denied";
     if (!res.ok || !page.includes(recorded)) return fail("Dome did not record the decision. Try again.", 502);
-    mine.set(request.id, body.verdict === "approve" ? "approved" : "rejected", who.person.name);
-    await keep(id, mine);
+    const status = body.verdict === "approve" ? "approved" : "rejected";
+    mine.set(request.id, status, who.person.name);
+    await Promise.all([keep(id, mine), answered(request.id, status, who.person.name)]);
     return Response.json({ ok: true });
   }
   return fail("Unknown action.", 400);
