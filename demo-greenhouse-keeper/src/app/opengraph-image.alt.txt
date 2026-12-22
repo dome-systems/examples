@@ -1,1 +1,1 @@
-Quill & Daughter, a Dome example app. A greenhouse that gets looked after before anyone is awake.
+Quill & Daughter, a Dome example app. A greenhouse that gets looked after before anyone is awake. Started by a trigger.

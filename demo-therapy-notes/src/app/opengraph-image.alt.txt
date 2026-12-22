@@ -1,1 +1,1 @@
-Kettle & Couch, a Dome example app. A small therapy practice where everyone shares one assistant.
+Kettle & Couch, a Dome example app. A small therapy practice where everyone shares one assistant. Name hidden by a filter.

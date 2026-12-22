@@ -1,1 +1,1 @@
-Mudlark Festival, a Dome example app. Plans your day at a muddy music festival.
+Mudlark Festival, a Dome example app. Plans your day at a muddy music festival. Split between three agents.

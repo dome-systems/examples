@@ -1,1 +1,1 @@
-Whisk & Tell, a Dome example app. A recipe helper for home cooks and the head chef.
+Whisk & Tell, a Dome example app. A recipe helper for home cooks and the head chef. Model chosen by a pool.

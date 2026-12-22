@@ -1,1 +1,1 @@
-Chess Coach, a Dome example app. Play chess, with a coach to ask when you're stuck.
+Chess Coach, a Dome example app. Play chess, with a coach to ask when you're stuck. Answered for Sam, the caller.

@@ -1,1 +1,1 @@
-Overlap, a Dome example app. Finds a free evening for dinner.
+Overlap, a Dome example app. Finds a free evening for dinner. The tool waits for your OK.

@@ -1,1 +1,1 @@
-Second Wind, a Dome example app. A running club with one coach for everyone.
+Second Wind, a Dome example app. A running club with one coach for everyone. Refused by a rule.

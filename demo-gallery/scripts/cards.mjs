@@ -12,6 +12,7 @@ const FOLDERS = {
   bakery: "bakery-helper", travel: "trip-planner", festival: "festival-planner", greenhouse: "greenhouse-keeper", recipes: "recipe-studio",
   "box-office": "box-office", stories: "story-studio", "game-lore": "lore-keeper", hotel: "hotel-concierge", chess: "chess",
 };
+const TONES = { yes: "#7fe0a3", wait: "#ffd166", no: "#ff9d8a" };
 const size = { width: 1200, height: 630 };
 const fonts = [500, 700].map((weight) => ({ name: "Inter", weight, data: readFileSync(here(`../node_modules/@fontsource/inter/files/inter-latin-${weight}-normal.woff`)) }));
 
@@ -29,13 +30,18 @@ const page = (label, ...children) =>
       box({ width: 2, height: 40, background: "#d9d8d3" }),
       box({ fontSize: 32, color: "#5f6066", letterSpacing: "-0.01em" }, label)),
     ...children);
-const words = (title, text, width) =>
+const words = (title, text, width, badge) =>
   box({ position: "absolute", left: 72, bottom: 72, width, flexDirection: "column", gap: 20 },
+    badge ?? null,
     box({ fontSize: title.length > 24 ? 64 : 80, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.04em" }, title),
     box({ fontSize: 34, lineHeight: 1.35, textWrap: "balance", color: "#5f6066", letterSpacing: "-0.01em" }, text));
 
-/** The app's icon is the only color. */
-const card = (d) => page("Example app", words(d.name, d.about, 720), picture(icon(d.path), 240, { position: "absolute", right: 72, bottom: 72 }));
+/** What Dome does in this app, as on the front page. */
+const badge = (d) =>
+  box({ alignSelf: "flex-start", alignItems: "center", gap: 14, marginBottom: 8, padding: "14px 24px 14px 20px", borderRadius: 60, background: "#17181c", color: "#fff", fontSize: 27, fontWeight: 700, letterSpacing: "-0.02em", whiteSpace: "nowrap" },
+    box({ width: 16, height: 16, borderRadius: 16, flexShrink: 0, background: TONES[d.tone] }), d.outcome);
+
+const card = (d) => page("Example app", words(d.name, d.about, 720, badge(d)), picture(icon(d.path), 240, { position: "absolute", right: 72, bottom: 72 }));
 
 const site = () =>
   page("Example apps",
@@ -49,5 +55,5 @@ async function save(app, element, alt) {
   console.log(`demo-${app} ${Math.round(png.length / 1024)} KB`);
 }
 
-for (const d of demos) await save(FOLDERS[d.path], card(d), `${d.name}, a Dome example app. ${d.about}`);
+for (const d of demos) await save(FOLDERS[d.path], card(d), `${d.name}, a Dome example app. ${d.about} ${d.outcome}.`);
 await save("gallery", site(), "Dome example apps, with the icon of each one.");
