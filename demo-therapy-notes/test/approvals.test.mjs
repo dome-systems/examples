@@ -75,3 +75,18 @@ test("a person without a known group has no role", () => {
   assert.equal(personFrom({ sub: "x", groups: ["constructor"] }), null);
   assert.equal(personFrom({ sub: "x", groups: ["supervisors"] }).role, "supervisor");
 });
+
+test("a reset clears the list, and an open request comes back when it is asked for again", () => {
+  const a = new Approvals();
+  a.add(ask("one", theo));
+  a.notice("one", link("one"));
+  a.add(ask("two", theo, "P-202"));
+  a.set("two", "used");
+  a.reset();
+  assert.equal(a.list(june).length, 0);
+  assert.equal(a.get("two"), undefined);
+  const open = a.open("theo", "t", "P-201");
+  assert.equal(open.action_url, "https://dome.test/?t=one", "Dome sends one notice, so keep it");
+  a.show(open.id);
+  assert.equal(a.list(june).length, 1);
+});

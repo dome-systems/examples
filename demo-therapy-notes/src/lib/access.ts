@@ -15,7 +15,12 @@ export async function requestAccess(who: Who, tool: string, patient_id: string, 
   if (!/^P-\d+$/.test(patient_id)) return { ...step, outcome: "error", reason: "Say which patient, for example P-201." };
   if (!reason.trim()) return { ...step, outcome: "error", reason: "Ask the person why they need it." };
 
-  const open = (await approvals(who.browser)).open(who.person.sub, tool, patient_id);
+  const asked = await approvals(who.browser);
+  const open = asked.open(who.person.sub, tool, patient_id);
+  if (open?.hidden) {
+    asked.show(open.id);
+    await keep(who.browser, asked);
+  }
   if (open?.status === "approved") return redeem(who, open);
   if (open) return { ...step, outcome: "waiting", reason: "Already requested, and still waiting.", request_id: open.id };
 

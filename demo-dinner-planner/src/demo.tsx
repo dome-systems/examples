@@ -2,6 +2,7 @@ import type { Demo } from "@dome-demos/kit/types";
 
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
+  resets: true,
   name: "Overlap",
   tagline: "Finds a free evening for dinner. It reads your calendar, but only after you connect it yourself.",
   assistant: { name: "Dinner planner", hello: "I find the evenings you are free. The first time, I will ask you to connect your Sundial calendar." },

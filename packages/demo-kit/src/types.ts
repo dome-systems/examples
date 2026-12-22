@@ -67,4 +67,6 @@ export type Demo = {
   examples: string[] | Record<string, string[]>;
   /** Plain names for tools and agents, used wherever a step is shown. */
   labels?: Record<string, string>;
+  /** The app has its own app/api/reset/route.ts, because something outside the browser needs undoing. */
+  resets?: boolean;
 };

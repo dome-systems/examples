@@ -16,5 +16,8 @@ model says. `npm test` checks how an earlier exchange is sent back to the model.
 Nothing is stored. The chat lives in the browser tab, and the browser sends it with
 every message. It is gone when the tab closes.
 
+**Reset demo** clears every chat. If a demo keeps something outside the browser, set
+`resets: true` in `src/demo.tsx` and add `app/api/reset/route.ts` to undo it.
+
 Demos install a copy of this folder. After you change it, delete
 `node_modules/@dome-demos` in the demo and run `npm install` again.

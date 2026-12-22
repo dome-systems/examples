@@ -126,14 +126,17 @@ rather than writing one: it also handles repeats, bots, and other channels.
 
 ## Approvals
 
-For the shortest version, copy `demo-museum-loans`: someone decides in Dome, and
-the app needs no webhook. Dome shows that person the agent, the tool, and the
-request ID, but not the arguments. To show the details, or to let people decide in
-your own app, continue with the parts below.
+For the shortest version, copy `demo-museum-loans` with `dome/approve-in-dome.tf`:
+someone decides in Dome, and the app needs no webhook. Dome shows that person the
+agent, the tool, and the request ID, but not the arguments. To show the details, or
+to let people decide in your own app, continue with the parts below.
 
-Copy `dome/approve.tf`, `src/lib/access.ts`, and `src/lib/approvals.ts` from
+Copy `dome/webhook.tf`, `dome/approve-in-app.tf`, `src/loans.ts`, and `src/store.ts`
+from `demo-museum-loans`. For approvals beside a chat that carries on by itself, copy
 `demo-therapy-notes`.
 
+- Dome sends one notice for each open request. The same person asking for the same
+  thing again gets no second notice, so keep the first until it is decided.
 - An approval covers one agent, person, tool, and set of arguments, and works once.
 - Dome requires a signed-in person to decide. It does not check that they are a
   reviewer, or that they are not the requester. The app must check both.
@@ -224,7 +227,7 @@ nothing on the server.
 - `demo-recipe-studio`: model pools chosen by role
 - `demo-story-studio`: a daily budget for each person
 - `demo-lore-keeper`: protected words, in questions and in tool results
-- `demo-museum-loans`: an approval decided in Dome
+- `demo-museum-loans`: an approval, decided in Dome or by a curator in the app
 - `demo-dinner-planner`: each person connects their own calendar
 - `demo-bakery-helper`: shared documents, personal files, and a hidden field
 - `demo-box-office`: a backup model

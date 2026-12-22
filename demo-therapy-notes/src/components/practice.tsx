@@ -4,6 +4,7 @@ import { base } from "@/lib/base";
 import { useCallback, useEffect, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@dome-systems/ds-demos/components";
 import type { AccessRequest } from "@/lib/approvals";
+import { clearChats } from "@/lib/chats";
 import { api, day } from "@/lib/client";
 import type { Step, ToolStep } from "@/lib/dome";
 import { CAST, type Person } from "@/lib/people";
@@ -42,6 +43,7 @@ export function Practice({ person }: { person: Person }) {
   const [requests, setRequests] = useState<AccessRequest[]>([]);
   const [steps, setSteps] = useState<Step[] | null>(null);
   const [guide, setGuide] = useState(false);
+  const [reset, setReset] = useState<"" | "busy" | "failed">("");
   const list = useList<Session | Issue>(admin ? "notes/list_billing_issues" : "notes/list_sessions", admin ? "issues" : "sessions");
   const sessions = admin ? [] : (list.items as Session[]);
   const issues = admin ? (list.items as Issue[]) : [];
@@ -102,6 +104,23 @@ export function Practice({ person }: { person: Person }) {
           ))}
           <button type="button" onClick={() => setGuide(true)}>
             Guide
+          </button>
+          <button
+            type="button"
+            disabled={reset === "busy"}
+            title="Clear every chat, tool call, and request, and start again"
+            onClick={async () => {
+              setReset("busy");
+              try {
+                await api("/api/reset", {});
+                clearChats();
+                window.location.reload();
+              } catch {
+                setReset("failed");
+              }
+            }}
+          >
+            {reset === "failed" ? "Not reset. Try again" : "Reset demo"}
           </button>
           <a className="leave" href={`${base}/api/auth/sign-out`}>
             Sign out

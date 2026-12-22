@@ -1,0 +1,9 @@
+.mu-none { padding-block: 24px; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.mu-none:only-child { margin-block: auto; }
+.mu-none p { max-width: 420px; color: var(--neutral-fg-secondary); }
+.mu-loan { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.mu-loan .text-body-3, .mu-past small { color: var(--neutral-fg-secondary); }
+.mu-loan code { font: 12px/1.6 var(--font-mono), ui-monospace, monospace; overflow-wrap: anywhere; }
+.mu-answers { display: flex; gap: 8px; margin-top: 8px; }
+.mu-past { padding-block: 12px; border-bottom: 1px solid var(--border); }
+.mu-past small { display: block; }

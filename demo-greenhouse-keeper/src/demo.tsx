@@ -2,6 +2,7 @@ import type { Demo } from "@dome-demos/kit/types";
 
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
+  resets: true,
   name: "Quill & Daughter",
   tagline: "A greenhouse that gets looked after before anyone is awake.",
   assistant: { name: "Greenhouse", hello: "" },
