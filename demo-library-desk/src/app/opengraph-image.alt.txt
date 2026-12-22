@@ -1,0 +1,1 @@
+Dog-Ear Library, a Dome example app. A library with one assistant at the front desk.
