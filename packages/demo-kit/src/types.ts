@@ -62,7 +62,7 @@ export type Demo = {
   tagline: string;
   /** The part of Dome it shows. Reads "Shows <feature> in Dome: <how>." `docs` is the page's path under /docs. */
   shows: { feature: string; docs: string; how: string };
-  /** The last part of its tutorial's address. */
+  /** The last part of its tutorial's address. Outside examples, add the section: "role/developer". */
   tutorial: string;
   /** Shown above an empty chat. */
   assistant: { name: string; hello: string };

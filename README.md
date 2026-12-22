@@ -22,6 +22,7 @@ Runnable agents that show how Dome governs real workloads.
 | [Bakery helper](./demo-bakery-helper) | [Interactive](https://developer.domesystems.ai/tutorials/examples/search-shared-and-personal-documents) | Delegated | Searches the handbook and your own file. |
 | [Box office](./demo-box-office) | [Interactive](https://developer.domesystems.ai/tutorials/examples/switch-when-a-model-fails) | Standing | Sends in the understudy when the lead model fails. |
 | [Snack HQ](./demo-snack-hq) | [Your editor](https://developer.domesystems.ai/tutorials/examples/use-company-tools-from-your-editor) | Signed in to Dome | Checks the snack shelf from Cursor or Claude Code. |
+| [Hotel front desk](./demo-hotel-front-desk) | [Interactive](https://developer.domesystems.ai/tutorials/role/developer) | Standing | Looks up bookings, and hands refunds to a person when Dome refuses. |
 | [Hotel concierge](./demo-hotel-concierge) | [Interactive](https://developer.domesystems.ai/tutorials/examples/attack-your-own-agent) | Standing | Says yes to everything, on purpose. Attack it, then fix it. |
 
 Building your own? [AGENTS.md](./AGENTS.md) has the patterns, written so a coding
