@@ -70,6 +70,7 @@ test("each demo signs in only its own people", async () => {
   const page = async (client_id) => (await fetch(`${base}/oidc/authorize?${new URLSearchParams({ client_id, redirect_uri: "http://localhost:3000/callback", code_challenge: "x", code_challenge_method: "S256" })}`)).text();
   assert.match(await page("running-coach"), /Mina Kessler/);
   assert.match(await page("chess"), /Alex Rivera[\s\S]*Sam Doyle/);
+  assert.match(await page("hr-desk"), /Eva Martinez[\s\S]*Alice Johnson[\s\S]*Carol Williams/);
   assert.doesNotMatch(await page("running-coach"), /Nadia|Ben Okafor/);
 });
 

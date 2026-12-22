@@ -43,6 +43,10 @@ export const PEOPLE = [
   // Two players, in the Chess Coach demo. "club" gets the coach's terser voice.
   { sub: "alex", name: "Alex Rivera", email: "alex@example.com", groups: ["players", "club"], roles: [], apps: ["chess"] },
   { sub: "sam", name: "Sam Doyle", email: "sam@example.com", groups: ["players"], roles: [], apps: ["chess"] },
+  // Three employees, in the Govern per end user tutorial. The IDs match the HR tools' records.
+  { sub: "E005", name: "Eva Martinez", email: "eva@example.com", groups: ["hr"], roles: [], apps: ["hr-desk"] },
+  { sub: "E001", name: "Alice Johnson", email: "alice@example.com", groups: ["engineering"], roles: [], apps: ["hr-desk"] },
+  { sub: "E003", name: "Carol Williams", email: "carol@example.com", groups: ["engineering"], roles: [], apps: ["hr-desk"] },
 ];
 
 /** Claims the sign-in provider sets itself, so nobody can set them as an extra attribute. */
