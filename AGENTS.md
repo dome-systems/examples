@@ -27,7 +27,8 @@ Match what the person asked for. A request often needs two rows.
 
 | They say | Create, in this order | Prove |
 | --- | --- | --- |
-| "an app that uses AI" | gateway, tool, model, agent, rule, key | One tool allowed, one refused |
+| "an agent that uses AI" | gateway, tool, model, managed agent, rule | One tool allowed, one refused |
+| "a chat app that uses AI" | gateway, tool, model, agent, rule, key | One tool allowed, one refused |
 | "runs every morning" | gateway, tool, model, managed agent, rule, schedule trigger | `dome triggers fire NAME`, then read the run |
 | "reacts to X" | the same, with a webhook trigger, then a signed sender | A signed request starts a run; a repeat and a forged one do not |
 | "connected to Slack" | See Slack below | See Slack below |
@@ -47,14 +48,23 @@ Match what the person asked for. A request often needs two rows.
 | "keep working when a model fails" | One pool, two members, `priority` 0 and 1. The app asks for the pool's name | Give the first a wrong model name; the second answers |
 | "one agent asks another" | Second agent with `invocations`, `agent:discover` and `agent:call` for the first, and a rule on `principal.chain` for the second | Works through the first agent, refused without it |
 | "several agents at once" | One agent, key, and rule for each worker, and one shared `x-dome-activity-id` | Each worker's own tool returned, another's refused |
+| "the same job for every item in a list" | One managed agent on customer-controlled compute, and a run with `--fan-out-data items.csv`. In preview | `--check` passes, then one run for each row |
 | "limit spending" | Quota on the person, agent, or model | The call after the limit is refused |
 
 | "is it safe to launch?" | A `dome_app` that says what the product must never do, then probes in the dashboard. In preview | The same attack gets through before the fix, and not after |
 | "does any code go around Dome?" | A `dome_app`, then `dome code repos attach`. In preview | The scan names the file |
 
-A managed agent runs in Dome: there is no loop to write and nothing to host. Use
-one when no person is waiting in your own interface. Use an ordinary agent when
-your app owns the conversation.
+Start with a managed agent when the agent does a job by itself. It runs in Dome:
+there is no loop to write and nothing to host. Try it with
+`dome managed-agents run NAME --input "..."`. Use an external agent, in your own
+code, when people chat with it live, when it needs your own code, when different
+agents must work at the same moment, when another agent calls it over A2A, or when
+you test it with probes.
+
+Both can act for a signed-in person. A managed run carries a person only when a
+signed webhook with `X-Dome-Act-As` starts it, not from a manual run or a
+schedule. The webhook starts a run but does not stream the answer back, so read
+the run's output or have the agent post its answer with a tool.
 
 ## Build the app
 
