@@ -1,5 +1,7 @@
 "use client";
 
+import { base } from "@/lib/base";
+
 import { useState, type FormEvent } from "react";
 import type { PublicUser } from "@/lib/auth";
 
@@ -19,7 +21,7 @@ export function LoginScreen({ accounts }: Props) {
     setError(null);
 
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(base + "/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),

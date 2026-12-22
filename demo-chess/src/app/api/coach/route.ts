@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import { NextResponse } from "next/server";
 import {
   analyzeFen,
@@ -36,7 +37,7 @@ async function engineAnalysis(
   tool?: string;
   discovered?: string[];
 }> {
-  if (domeConfigured() && process.env.DOME_COACH_TOKEN) {
+  if (domeConfigured() && setting("DOME_COACH_TOKEN")) {
     const result = await domeDiscoverAndCall({
       token: coachToken(),
       actAs,
@@ -129,7 +130,7 @@ export async function POST(req: Request) {
     .filter(Boolean)
     .join("\n");
 
-  if (!domeConfigured() || !process.env.DOME_COACH_TOKEN) {
+  if (!domeConfigured() || !setting("DOME_COACH_TOKEN")) {
     const personaNote =
       user.id === "sam" ? "Keeping it plain — " : "Tactical read — ";
     return NextResponse.json({

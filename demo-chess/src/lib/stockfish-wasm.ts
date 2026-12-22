@@ -56,7 +56,13 @@ async function getSession(): Promise<Session> {
   if (sessionBoot) return sessionBoot;
 
   sessionBoot = (async () => {
-    const engine = await initEngine("lite-single");
+    // Stockfish.js sets the global fetch to null while it starts. The rest of the
+    // app needs fetch to reach Dome, so put it back.
+    const { fetch } = globalThis;
+    const starting = initEngine("lite-single");
+    globalThis.fetch = fetch;
+    const engine = await starting;
+    globalThis.fetch = fetch;
     const s: Session = { engine, waiters: [], ready: Promise.resolve() };
     engine.listener = (line) => pushLine(s, line);
     session = s;

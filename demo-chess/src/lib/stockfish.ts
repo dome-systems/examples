@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import type { StockfishMode } from "@/lib/types";
 import type { StockfishCommandResult } from "@/lib/stockfish-types";
 import { analyzeFenWasm, runWasmCommand } from "@/lib/stockfish-wasm";
@@ -11,16 +12,16 @@ export type { StockfishCommandResult } from "@/lib/stockfish-types";
  * - remote: STOCKFISH_URL → deployed mcp-stockfish bridge
  */
 export function getStockfishMode(): StockfishMode {
-  const mode = process.env.STOCKFISH_MODE?.toLowerCase();
+  const mode = setting("STOCKFISH_MODE")?.toLowerCase();
   if (mode === "local" || mode === "remote" || mode === "wasm") return mode;
   // Vercel / no Docker: prefer WASM so Deploy works out of the box
-  if (process.env.VERCEL || process.env.STOCKFISH_URL == null) return "wasm";
+  if (process.env.VERCEL || setting("STOCKFISH_URL") == null) return "wasm";
   return "local";
 }
 
 export function getStockfishUrl(): string {
   return (
-    process.env.STOCKFISH_URL?.replace(/\/$/, "") ||
+    setting("STOCKFISH_URL")?.replace(/\/$/, "") ||
     "http://localhost:8080"
   );
 }

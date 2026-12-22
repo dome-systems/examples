@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 /**
  * Dome Broker stub — capability / cost routing for the standing opponent.
  *
@@ -96,7 +97,7 @@ export async function routeOpponentModel(
   skill: OpponentSkill,
 ): Promise<ModelRoute> {
   const stub: ModelRoute = { ...ROUTES[skill], source: "stub" };
-  const brokerUrl = process.env.DOME_BROKER_URL?.replace(/\/$/, "");
+  const brokerUrl = setting("DOME_BROKER_URL")?.replace(/\/$/, "");
   if (!brokerUrl) return stub;
 
   try {
@@ -104,8 +105,8 @@ export async function routeOpponentModel(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(process.env.DOME_TOKEN
-          ? { Authorization: `Bearer ${process.env.DOME_TOKEN}` }
+        ...(setting("DOME_TOKEN")
+          ? { Authorization: `Bearer ${setting("DOME_TOKEN")}` }
           : {}),
       },
       body: JSON.stringify({

@@ -17,9 +17,9 @@ permit(
   resource is Dome::LLMModel
 ) when {
   resource has pool &&
-  resource.pool in [
+  [
     "pool/chess-fast",
     "pool/chess-balanced",
     "pool/chess-strong"
-  ]
+  ].contains(resource.pool)
 };

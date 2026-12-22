@@ -1,7 +1,12 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
+// Set when several demos share one address, such as /chess. Empty on your computer.
+const basePath = process.env.BASE_PATH ?? "";
+
 const nextConfig: NextConfig = {
+  basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   // Stockfish.js WASM is loaded via createRequire on the server
   serverExternalPackages: ["stockfish"],
   // The repo sits inside a larger monorepo-ish folder; pin tracing to this app

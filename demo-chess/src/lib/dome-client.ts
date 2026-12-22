@@ -1,12 +1,13 @@
+import { setting } from "@/lib/setting";
 import type { ActAsIdentity } from "@/lib/actas";
 import { signHMACActAs } from "@/lib/actas";
 
 export function domeConfigured(): boolean {
-  return Boolean(process.env.DOME_GATEWAY_URL?.trim());
+  return Boolean(setting("DOME_GATEWAY_URL")?.trim());
 }
 
 function gatewayBase(): string {
-  const base = process.env.DOME_GATEWAY_URL?.trim();
+  const base = setting("DOME_GATEWAY_URL")?.trim();
   if (!base) throw new Error("DOME_GATEWAY_URL is not set");
   return base.replace(/\/$/, "");
 }
@@ -20,7 +21,7 @@ function authHeaders(
     "Content-Type": "application/json",
   };
   if (actAs) {
-    const secret = process.env.DOME_ACTAS_SECRET?.trim();
+    const secret = setting("DOME_ACTAS_SECRET")?.trim();
     if (!secret) {
       throw new Error("DOME_ACTAS_SECRET required for act-as calls");
     }
@@ -74,7 +75,6 @@ export async function domeChat(opts: {
   model: string;
   messages: DomeChatMessage[];
   actAs?: ActAsIdentity | null;
-  temperature?: number;
   maxTokens?: number;
 }): Promise<DomeChatResult> {
   const url = `${gatewayBase()}/v1/chat/completions`;
@@ -84,7 +84,6 @@ export async function domeChat(opts: {
     body: JSON.stringify({
       model: opts.model,
       messages: opts.messages,
-      temperature: opts.temperature ?? 0.4,
       max_tokens: opts.maxTokens ?? 600,
     }),
   });
@@ -381,31 +380,31 @@ function parseTextJson(text: unknown) {
 }
 
 export function coachToken(): string {
-  const t = process.env.DOME_COACH_TOKEN?.trim();
+  const t = setting("DOME_COACH_TOKEN")?.trim();
   if (!t) throw new Error("DOME_COACH_TOKEN is not set");
   return t;
 }
 
 export function opponentToken(): string {
-  const t = process.env.DOME_OPPONENT_TOKEN?.trim();
+  const t = setting("DOME_OPPONENT_TOKEN")?.trim();
   if (!t) throw new Error("DOME_OPPONENT_TOKEN is not set");
   return t;
 }
 
 export function coachPool(): string {
-  return process.env.DOME_COACH_POOL?.trim() || "pool/coach";
+  return setting("DOME_COACH_POOL")?.trim() || "pool/coach";
 }
 
 export function opponentPool(skill: "beginner" | "club" | "master"): string {
   if (skill === "beginner") {
     return (
-      process.env.DOME_OPPONENT_POOL_BEGINNER?.trim() || "pool/chess-fast"
+      setting("DOME_OPPONENT_POOL_BEGINNER")?.trim() || "pool/chess-fast"
     );
   }
   if (skill === "master") {
     return (
-      process.env.DOME_OPPONENT_POOL_MASTER?.trim() || "pool/chess-strong"
+      setting("DOME_OPPONENT_POOL_MASTER")?.trim() || "pool/chess-strong"
     );
   }
-  return process.env.DOME_OPPONENT_POOL_CLUB?.trim() || "pool/chess-balanced";
+  return setting("DOME_OPPONENT_POOL_CLUB")?.trim() || "pool/chess-balanced";
 }

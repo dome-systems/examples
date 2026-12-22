@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
@@ -102,7 +103,7 @@ export function toPublicUser(user: UserProfile): PublicUser {
 }
 
 const SESSION_SECRET =
-  process.env.AUTH_SESSION_SECRET || "demo-chess-dev-secret";
+  setting("AUTH_SESSION_SECRET") || "demo-chess-dev-secret";
 
 export const SESSION_COOKIE = "demo_chess_session";
 

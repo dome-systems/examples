@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import { NextResponse } from "next/server";
 import {
   analyzeFen,
@@ -85,12 +86,12 @@ async function analyzeStanding(
   tool?: string;
   discovered?: string[];
 }> {
-  if (domeConfigured() && process.env.DOME_OPPONENT_TOKEN) {
+  if (domeConfigured() && setting("DOME_OPPONENT_TOKEN")) {
     const call = await domeDiscoverAndCall({
       token: opponentToken(),
       // standing — no actAs
       prefer: ["chess_engine", "stockfish"],
-      arguments: { fen, depth },
+      arguments: { fen, depth, lines: multiPv },
     });
     if (call.ok) {
       const data = call.data as StockfishCommandResult;
@@ -180,7 +181,7 @@ export async function POST(req: Request) {
   );
 
   let modelNote: string | null = null;
-  if (domeConfigured() && process.env.DOME_OPPONENT_TOKEN) {
+  if (domeConfigured() && setting("DOME_OPPONENT_TOKEN")) {
     try {
       const chat = await domeChat({
         token: opponentToken(),
@@ -197,7 +198,6 @@ export async function POST(req: Request) {
             content: `FEN: ${body.fen}\nCandidates (best first): ${candidates.join(", ")}\nPick one UCI move.`,
           },
         ],
-        temperature: body.skill === "beginner" ? 0.9 : 0.2,
         maxTokens: 16,
       });
       const maybe = chat.text.trim().split(/\s+/)[0]?.toLowerCase();

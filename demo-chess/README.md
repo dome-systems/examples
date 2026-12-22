@@ -120,11 +120,8 @@ Coach **voice** is stored on the `chess-coach` agent as Dome metadata — not in
 | `prompt.default` | Fallback if a key is missing | — |
 
 ```bash
-# Edit dome/agents/chess-coach/dome-agent.yaml, then reconcile it.
-cd dome
-dome blueprint assess
-dome blueprint up --apply-only
-cd ..
+# Edit the coach's metadata in dome/dome.tf, then import it again.
+dome import dome/dome.tf ../models/anthropic.tf
 
 # Refresh the committed snapshot the Next / Vercel app reads
 ./scripts/sync-coach-metadata.sh
@@ -139,8 +136,8 @@ The app keeps **no** usage counter. Dome enforces spend caps per act-as subject 
 
 ```bash
 # Change the cap without touching app code
-dome model quota list
-dome model quota update <quota-id> --limit 10
+dome quotas list
+dome quotas update <quota-id> --limit 10
 ```
 
 Because the cap is per verified end user, Alex and Sam exhaust independently — and every browser signed in as Alex shares Alex's budget.
@@ -183,18 +180,20 @@ sequenceDiagram
 
 ## Dome local wiring
 
-Follow the [interactive app tutorial](https://docs.domesystems.ai/tutorials/examples/interactive-agent)
-to reconcile these resources in your own workspace. The `dome/` directory
-contains one workspace Blueprint, an explicit two-agent manifest, and a
-separate Blueprint, rules, checks, entitlements, and lockfile for each agent.
+[`dome/dome.tf`](./dome/dome.tf) creates everything below in your own workspace.
+Import it with one of the model files in [`../models`](../models).
+
+To build the same setup one command at a time, follow the
+[interactive app tutorial](https://docs.domesystems.ai/tutorials/examples/interactive-agent).
+It uses the `Default` gateway instead of a new one.
 
 | Resource | Name |
 |---|---|
-| Gateway | `Default` → `https://gateway.dev.domesystems.ai/gateways/…` |
+| Gateway | `chess` → `https://gateway.dev.domesystems.ai/gateways/…` |
 | Agents | `chess-coach` (delegated, HMAC act-as) · `opponent-stockfish` (standing) |
 | Pools | `pool/coach` · `pool/chess-fast` · `pool/chess-balanced` · `pool/chess-strong` |
 | Tool | `stockfish` → `chess_engine` (app `/mcp`, via cloudflared or deployed URL) |
-| Quotas | act-as `alex` $5/day · `sam` $2/day (enforced by Dome, not the app) |
+| Quotas | None by default. Add one per player with `dome quotas set --subject act-as --act-as alex --limit 5 --window daily` |
 
 ```bash
 # Start the app and expose its MCP route first.
@@ -203,36 +202,30 @@ npm install
 npm run dev
 cloudflared tunnel --url http://127.0.0.1:3000
 
-# Blueprint inputs live in .env (gitignored). The CLI discovers this file from
-# dome/ and from each nested agent Blueprint.
-cat > .env <<'ENV'
-ANTHROPIC_API_KEY=replace-me
-ACTAS_SECRET=replace-with-a-random-value
-STOCKFISH_MCP_URL=https://your-tunnel.trycloudflare.com/mcp
-ENV
+# In a second terminal, from demo-chess. Keep the secret: the app needs it too.
+export DOME_IMPORT_VAR_stockfish_mcp_url=https://your-tunnel.trycloudflare.com/mcp
+export DOME_IMPORT_VAR_actas_secret=$(openssl rand -hex 32)
+read -rs DOME_IMPORT_VAR_anthropic_api_key && export DOME_IMPORT_VAR_anthropic_api_key
+dome import dome/dome.tf ../models/anthropic.tf --plan-only
+dome import dome/dome.tf ../models/anthropic.tf
 
-dome context use <your-workspace>
-cd dome
-dome blueprint assess
-dome blueprint status
-dome blueprint up --apply-only
+dome gateways get chess
+dome agents create-key chess-coach --name local
+dome agents create-key opponent-stockfish --name local
 ```
 
-`up --apply-only` is required because this project has two agents and neither
-Blueprint owns the Next.js runtime. It applies in dependency order and records
-initial bindings automatically. Temporary tunnel URLs change; because workspace
-resources are create-if-missing, replace the `stockfish` connection URL
-imperatively or use a stable URL before the next reconciliation.
+A tunnel address changes each time you start it. Import again with the new one.
+Importing again does not replace a stored secret. To change it, use
+`dome agents update chess-coach --actas-method hmac --actas-hmac-secret <value> --actas-required`.
 
-Blueprint deliberately does not own application runtime credentials. Put the
-resolved Gateway URL, separately minted coach and opponent keys, and the same
-HMAC value under the app's variable name in `.env.local`, then restart Next:
+The import does not write the app's settings. Put the Gateway address, the two
+agent keys and the same secret in `.env.local`, then restart the app:
 
 ```bash
-DOME_GATEWAY_URL=https://GATEWAY_HOST/gateways/DEFAULT_GATEWAY_ID
+DOME_GATEWAY_URL=https://GATEWAY_HOST/gateways/GATEWAY_ID
 DOME_COACH_TOKEN=dome_...
 DOME_OPPONENT_TOKEN=dome_...
-DOME_ACTAS_SECRET=<same value as ACTAS_SECRET in .env>
+DOME_ACTAS_SECRET=<same value as DOME_IMPORT_VAR_actas_secret>
 ```
 
 Verified locally: coach replies via `pool/coach` + `stockfish/chess_engine` with act-as; opponent moves via `pool/chess-fast|balanced|strong` as standing.

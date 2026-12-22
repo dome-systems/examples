@@ -1,5 +1,7 @@
 "use client";
 
+import { base } from "@/lib/base";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import { Chessboard } from "react-chessboard";
@@ -94,7 +96,7 @@ export function ChessApp({ user }: Props) {
 
   const refreshEval = useCallback(async (nextFen: string) => {
     try {
-      const res = await fetch("/api/stockfish/analyze", {
+      const res = await fetch(base + "/api/stockfish/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fen: nextFen }),
@@ -119,7 +121,7 @@ export function ChessApp({ user }: Props) {
       setOpponentThinking(true);
       setLastOpponentMove(null);
       try {
-        const res = await fetch("/api/opponent/move", {
+        const res = await fetch(base + "/api/opponent/move", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -328,7 +330,7 @@ export function ChessApp({ user }: Props) {
 
   const signOut = async () => {
     clearSession(user.id);
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch(base + "/api/auth/logout", { method: "POST" });
     window.location.reload();
   };
 
@@ -343,7 +345,7 @@ export function ChessApp({ user }: Props) {
     setPending(true);
 
     try {
-      const res = await fetch("/api/coach", {
+      const res = await fetch(base + "/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

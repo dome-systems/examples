@@ -1,3 +1,4 @@
+import { base } from "@/lib/base";
 import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE,
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   res.cookies.set(SESSION_COOKIE, signSession(user.id), {
     httpOnly: true,
     sameSite: "lax",
-    path: "/",
+    path: base || "/",
     secure: process.env.NODE_ENV === "production",
     maxAge: 60 * 60 * 8,
   });

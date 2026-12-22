@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -49,12 +50,12 @@ async function fetchLiveMetadata(): Promise<{
   meta: Record<string, string>;
   agent?: string;
 } | null> {
-  const api = process.env.DOME_API_URL?.replace(/\/$/, "");
-  const token = process.env.DOME_PLATFORM_TOKEN?.trim();
+  const api = setting("DOME_API_URL")?.replace(/\/$/, "");
+  const token = setting("DOME_PLATFORM_TOKEN")?.trim();
   if (!api || !token) return null;
 
   // Prefer explicit UUID; else the last synced snapshot's agent_id.
-  let agentId = process.env.DOME_COACH_AGENT_ID?.trim() || "";
+  let agentId = setting("DOME_COACH_AGENT_ID")?.trim() || "";
   if (!agentId) {
     const snap = await readSnapshot();
     agentId = snap?.agentId ?? "";
@@ -85,7 +86,7 @@ async function readSnapshot(): Promise<{
   agentId?: string;
 } | null> {
   const candidates = [
-    process.env.DOME_COACH_METADATA_FILE?.trim(),
+    setting("DOME_COACH_METADATA_FILE")?.trim(),
     path.join(process.cwd(), "config", "coach-metadata.json"),
     path.join(process.cwd(), ".dome", "coach-metadata.json"),
   ].filter((p): p is string => Boolean(p));

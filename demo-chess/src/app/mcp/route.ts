@@ -38,6 +38,10 @@ const TOOLS = [
           type: "number",
           description: "Search depth when fen is provided (default 12)",
         },
+        lines: {
+          type: "number",
+          description: "How many of the best moves to return, 1 to 5 (default 1)",
+        },
       },
     },
   },
@@ -57,16 +61,12 @@ function fail(id: JsonRpc["id"], message: string, code = -32000) {
 
 async function callChessEngine(args: Record<string, unknown>) {
   const fen = typeof args.fen === "string" ? args.fen : undefined;
-  const depth =
-    typeof args.depth === "number"
-      ? args.depth
-      : typeof args.depth === "string"
-        ? Number(args.depth)
-        : 12;
+  const depth = Math.min(20, Math.max(1, Math.trunc(Number(args.depth)) || 12));
   const command = typeof args.command === "string" ? args.command : undefined;
+  const lines = Math.min(5, Math.max(1, Math.trunc(Number(args.lines)) || 1));
 
   if (fen) {
-    const result = await analyzeFenWasm(fen, depth);
+    const result = await analyzeFenWasm(fen, depth, lines);
     return {
       content: [{ type: "text", text: JSON.stringify(result) }],
       structuredContent: result,

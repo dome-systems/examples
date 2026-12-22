@@ -1,3 +1,4 @@
+import { setting } from "@/lib/setting";
 import { createHmac } from "node:crypto";
 import type { PublicUser } from "@/lib/auth";
 
@@ -44,7 +45,7 @@ export function signHMACActAs(
 }
 
 export function actAsHeaderForUser(user: PublicUser): string | undefined {
-  const secret = process.env.DOME_ACTAS_SECRET?.trim();
+  const secret = setting("DOME_ACTAS_SECRET")?.trim();
   if (!secret) return undefined;
   return signHMACActAs(secret, identityFromUser(user));
 }
