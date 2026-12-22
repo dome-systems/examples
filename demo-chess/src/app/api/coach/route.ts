@@ -5,9 +5,7 @@ import {
   getStockfishMode,
   getStockfishUrl,
 } from "@/lib/stockfish";
-import { getCurrentUser } from "@/lib/session";
-import { toPublicUser } from "@/lib/auth";
-import { identityFromUser } from "@/lib/actas";
+import { signedIn } from "@/lib/auth";
 import { resolveCoachPrompt } from "@/lib/coach-prompts";
 import {
   coachPool,
@@ -30,7 +28,7 @@ const QUOTA_UNENFORCED: QuotaState = { source: "unenforced", state: "ok" };
 async function engineAnalysis(
   fen: string,
   depth: number,
-  actAs: ReturnType<typeof identityFromUser>,
+  person: string,
 ): Promise<{
   analysis: StockfishCommandResult;
   via: "dome" | "local";
@@ -40,7 +38,7 @@ async function engineAnalysis(
   if (domeConfigured() && setting("DOME_COACH_TOKEN")) {
     const result = await domeDiscoverAndCall({
       token: coachToken(),
-      actAs,
+      person,
       prefer: ["chess_engine", "stockfish"],
       arguments: { fen, depth },
     });
@@ -67,7 +65,7 @@ async function engineAnalysis(
 }
 
 /**
- * Delegated coach — principal is chess-coach + X-Dome-Act-As (signed-in user).
+ * Delegated coach — the agent is chess-coach, acting for the signed-in player.
  * Voice: chess-coach agent metadata (`prompt.club` / `prompt.beginner`) keyed
  * by act-as groups — not app-side coachStyle.
  * Engine: Gateway tools/list → tools/call. Prose: pool/coach.
@@ -75,10 +73,11 @@ async function engineAnalysis(
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) {
+  const who = await signedIn();
+  if (!who) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
+  const { user, token: person } = who;
 
   const body = (await req.json()) as {
     message?: string;
@@ -93,7 +92,6 @@ export async function POST(req: Request) {
     );
   }
 
-  const actAs = identityFromUser(toPublicUser(user));
   const prompt = await resolveCoachPrompt({
     groups: user.groups,
     fallbackStyle: user.coachStyle,
@@ -101,7 +99,7 @@ export async function POST(req: Request) {
   const { analysis, via, tool, discovered } = await engineAnalysis(
     body.fen,
     user.maxDepth,
-    actAs,
+    person,
   );
 
   const mode = getStockfishMode();
@@ -132,7 +130,7 @@ export async function POST(req: Request) {
 
   if (!domeConfigured() || !setting("DOME_COACH_TOKEN")) {
     const personaNote =
-      user.id === "sam" ? "Keeping it plain — " : "Tactical read — ";
+      !user.groups.includes("club") ? "Keeping it plain — " : "Tactical read — ";
     return NextResponse.json({
       reply: `${personaNote}looking at this position for you. ${engineBrief}. You asked: “${body.message}” — set DOME_GATEWAY_URL to enable Dome model routing.`,
       mode,
@@ -148,12 +146,12 @@ export async function POST(req: Request) {
     const chat = await domeChat({
       token: coachToken(),
       model: coachPool(),
-      actAs,
+      person,
       messages: [
         {
           role: "system",
           content: [
-            `You are Chess Coach, speaking to ${user.name} (${user.level}, rating ${user.rating}).`,
+            `You are Chess Coach, speaking to ${user.name} (${user.level}, ${user.rating ? `rating ${user.rating}` : "unrated"}).`,
             prompt.style,
             discovered?.length
               ? `Tools Dome exposed for this identity: ${discovered.join(", ")}.`
@@ -165,7 +163,7 @@ export async function POST(req: Request) {
             "- Open with the move or verdict in one short sentence.",
             "- At most 3 short bullets after that, only if they add something.",
             "- Bold only actual moves (**Nf3**). Write moves in algebraic notation.",
-            prompt.key === "prompt.beginner" || user.id === "sam"
+            prompt.key === "prompt.beginner" || !user.groups.includes("club")
               ? "- No jargon and no long variations; explain the idea in plain words."
               : "- One concrete variation is welcome; keep it to a single line.",
           ].join("\n"),
@@ -182,7 +180,7 @@ export async function POST(req: Request) {
             .join("\n"),
         },
       ],
-      maxTokens: 320,
+      maxTokens: 800,
     });
 
     return NextResponse.json({
@@ -193,6 +191,7 @@ export async function POST(req: Request) {
       discovered,
       model: chat.model,
       pool: coachPool(),
+      depth: user.maxDepth,
       identity: "delegated",
       quota: QUOTA_OK,
       engine: analysis,
@@ -220,6 +219,8 @@ export async function POST(req: Request) {
           tool,
           discovered,
           quota,
+          pool: coachPool(),
+          depth: user.maxDepth,
           engine: analysis,
           prompt: { key: prompt.key, source: prompt.source },
         },
@@ -235,6 +236,9 @@ export async function POST(req: Request) {
       via,
       tool,
       discovered,
+      pool: coachPool(),
+      model: "model error",
+      depth: user.maxDepth,
       quota: QUOTA_OK,
       engine: analysis,
       prompt: { key: prompt.key, source: prompt.source },

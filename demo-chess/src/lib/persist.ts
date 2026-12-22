@@ -1,72 +1,31 @@
+import { base } from "@/lib/base";
 import type { OpponentSkill } from "@/lib/dome-broker";
-import type {
-  ChatMessage,
-  EvalSnapshot,
-  QuotaState,
-  StockfishMode,
-} from "@/lib/types";
+import type { ChatMessage, EvalSnapshot, OpponentMove } from "@/lib/types";
 
-const VERSION = 1;
-const KEY_PREFIX = "dome-chess:session:";
-const MAX_MESSAGES = 60;
+// A game lives in this browser tab and nowhere else. The key starts the way every
+// demo's chat does, so Reset demo clears it too.
+const key = (user: string) => `chat ${base} game ${user}`;
 
-export type PersistedSession = {
-  version: number;
+export type SavedGame = {
   pgn: string;
   messages: ChatMessage[];
-  opponentSkill: OpponentSkill;
-  quota: QuotaState;
-  evalSnap: EvalSnapshot | null;
-  lastOpponentMove: string | null;
-  stockfishMode: StockfishMode | null;
-  routedModel: string | null;
-  routeSource: "stub" | "dome-broker" | null;
-  savedAt: number;
+  skill: OpponentSkill;
+  score: EvalSnapshot | null;
+  reply: OpponentMove | null;
 };
 
-function key(userId: string) {
-  return `${KEY_PREFIX}${userId}`;
-}
-
-export function loadSession(userId: string): PersistedSession | null {
-  if (typeof window === "undefined") return null;
+export function loadGame(user: string): SavedGame | null {
   try {
-    const raw = window.localStorage.getItem(key(userId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PersistedSession;
-    if (parsed.version !== VERSION) return null;
-    if (typeof parsed.pgn !== "string" || !Array.isArray(parsed.messages)) {
-      return null;
-    }
-    return parsed;
+    return JSON.parse(sessionStorage.getItem(key(user)) ?? "null");
   } catch {
     return null;
   }
 }
 
-export function saveSession(
-  userId: string,
-  session: Omit<PersistedSession, "version" | "savedAt">,
-) {
-  if (typeof window === "undefined") return;
+export function saveGame(user: string, game: SavedGame) {
   try {
-    const payload: PersistedSession = {
-      ...session,
-      messages: session.messages.slice(-MAX_MESSAGES),
-      version: VERSION,
-      savedAt: Date.now(),
-    };
-    window.localStorage.setItem(key(userId), JSON.stringify(payload));
+    sessionStorage.setItem(key(user), JSON.stringify({ ...game, messages: game.messages.slice(-40) }));
   } catch {
-    // Private-mode or quota-exceeded: the demo still works, just not resumable.
-  }
-}
-
-export function clearSession(userId: string) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.removeItem(key(userId));
-  } catch {
-    // ignore
+    // Storage is full or turned off. The game still works until a refresh.
   }
 }

@@ -15,10 +15,11 @@ variable "stockfish_mcp_url" {
   description = "The public address of this app's engine tool, ending in /mcp."
 }
 
-variable "actas_secret" {
+# The practice sign-in Dome hosts for these demos. To run your own, set this to its address.
+variable "oidc_issuer" {
   type        = string
-  sensitive   = true
-  description = "The same random value as DOME_ACTAS_SECRET in .env.local."
+  default     = "https://examples.domesystems.ai/oidc"
+  description = "The same address as OIDC_ISSUER in .env.local."
 }
 
 resource "dome_gateway" "chess" {
@@ -121,7 +122,7 @@ resource "dome_gateway_llm_pool" "strong" {
   llm_pool     = dome_llm_pool.strong.name
 }
 
-# "required" refuses any coaching call that does not carry a signed player.
+# "required" refuses any coaching call that does not carry a signed-in player's token.
 resource "dome_agent" "chess_coach" {
   workspace_id     = var.workspace_id
   name             = "chess-coach"
@@ -133,10 +134,11 @@ resource "dome_agent" "chess_coach" {
     "prompt.club"     = "Terse and tactical. Give one concrete variation in algebraic notation."
     "prompt.default"  = "Give concise advice grounded in the engine result."
   }
-  act_as_hmac_secret = var.actas_secret
   act_as = {
-    method   = "hmac"
-    required = true
+    method                 = "oidc"
+    required               = true
+    oidc_discovery_url     = var.oidc_issuer
+    oidc_expected_audience = "chess"
   }
 }
 

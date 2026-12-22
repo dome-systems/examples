@@ -61,8 +61,8 @@ Open `http://localhost:4000` and enter your `DEMO_ADMIN_KEY`. You can:
   added stay until you delete them.
 
 A change applies the next time that person signs in. A token they already have
-keeps its old values for up to an hour. To sign in as someone you added, choose
-**Sign in as someone else** in the demo app.
+keeps its old values for up to an hour. To sign in as someone you added, open
+`/api/auth/sign-in` in the demo app, which lists everyone who can sign in.
 
 In a Dome rule, groups and roles are `principal.act_as.groups` and
 `principal.act_as.roles`. Other attributes are in `principal.act_as.claims`.

@@ -1,5 +1,7 @@
 import type { Role } from "./people";
 
+export const TUTORIAL = "https://developer.domesystems.ai/tutorials/examples/protect-sensitive-records";
+
 /** What to try, in order, and what each one shows. */
 export const SCENARIOS = [
   {
@@ -14,7 +16,7 @@ export const SCENARIOS = [
     who: "kc-theo",
     steps: ["As Theo, ask what happened in P-201's last session."],
     see: "Refused. Theo fixes billing, so session notes are not his to read.",
-    how: "A Rule checks who is signed in before any tool runs.",
+    how: "A rule checks who is signed in before any tool runs.",
   },
   {
     title: "Get approval for one call",

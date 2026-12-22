@@ -69,6 +69,7 @@ test("the greenhouse remembers water", async () => {
 test("each demo signs in only its own people", async () => {
   const page = async (client_id) => (await fetch(`${base}/oidc/authorize?${new URLSearchParams({ client_id, redirect_uri: "http://localhost:3000/callback", code_challenge: "x", code_challenge_method: "S256" })}`)).text();
   assert.match(await page("running-coach"), /Mina Kessler/);
+  assert.match(await page("chess"), /Alex Rivera[\s\S]*Sam Doyle/);
   assert.doesNotMatch(await page("running-coach"), /Nadia|Ben Okafor/);
 });
 
@@ -129,16 +130,16 @@ test("an edit reaches the next token, and a reset takes it back", async () => {
   const claims = await signIn("running-coach", "sw-mina");
   assert.deepEqual([claims.groups, claims.tier, claims.level, claims.apps, claims.aud], [["coaches"], "gold", 3, undefined, "running-coach"]);
 
-  await admin("POST", "/admin/users", { sub: "sam", name: "Sam", email: "sam@example.com", apps: ["running-coach", "my-app"] });
-  assert.equal((await signIn("my-app", "sam")).sub, "sam");
-  assert.equal(await signIn("library-desk", "sam"), null, "only the apps they are in");
+  await admin("POST", "/admin/users", { sub: "tess", name: "Tess", email: "tess@example.com", apps: ["running-coach", "my-app"] });
+  assert.equal((await signIn("my-app", "tess")).sub, "tess");
+  assert.equal(await signIn("library-desk", "tess"), null, "only the apps they are in");
 
   const after = (await admin("POST", "/admin/reset", {})).users;
   assert.deepEqual(after.find((u) => u.sub === "sw-mina"), mina);
-  assert.ok(after.some((u) => u.sub === "sam"), "a reset keeps the people you added");
+  assert.ok(after.some((u) => u.sub === "tess"), "a reset keeps the people you added");
   assert.equal((await admin("DELETE", "/admin/users/sw-mina")).status, 400, "demo people are reset, not deleted");
-  assert.equal((await admin("DELETE", "/admin/users/sam")).status, 200);
-  assert.equal(await signIn("running-coach", "sam"), null);
+  assert.equal((await admin("DELETE", "/admin/users/tess")).status, 200);
+  assert.equal(await signIn("running-coach", "tess"), null);
 });
 
 test("an attribute cannot replace what the provider signs", async () => {
@@ -151,8 +152,8 @@ test("an attribute cannot replace what the provider signs", async () => {
 test("changes survive a restart", () => {
   const dir = mkdtempSync(join(tmpdir(), "people-"));
   const file = join(dir, "data", "people.json");
-  createPeople(file).add({ sub: "sam", name: "Sam", email: "sam@example.com" });
-  assert.equal(createPeople(file).get("sam").name, "Sam");
+  createPeople(file).add({ sub: "tess", name: "Tess", email: "tess@example.com" });
+  assert.equal(createPeople(file).get("tess").name, "Tess");
   assert.equal(JSON.parse(readFileSync(file)).length, 1, "only changes are stored");
   rmSync(dir, { recursive: true });
 });

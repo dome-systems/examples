@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge, Button } from "@dome-systems/ds-demos/components";
 import { Close } from "@dome-systems/ds-demos/icons";
 import type { Step } from "./types";

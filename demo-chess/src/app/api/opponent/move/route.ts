@@ -5,7 +5,7 @@ import {
   getStockfishMode,
   getStockfishUrl,
 } from "@/lib/stockfish";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth";
 import {
   isOpponentSkill,
   routeOpponentModel,
@@ -89,7 +89,7 @@ async function analyzeStanding(
   if (domeConfigured() && setting("DOME_OPPONENT_TOKEN")) {
     const call = await domeDiscoverAndCall({
       token: opponentToken(),
-      // standing — no actAs
+      // The opponent acts as itself, so no person is sent.
       prefer: ["chess_engine", "stockfish"],
       arguments: { fen, depth, lines: multiPv },
     });
@@ -186,7 +186,7 @@ export async function POST(req: Request) {
       const chat = await domeChat({
         token: opponentToken(),
         model: pool,
-        // standing — no actAs
+        // The opponent acts as itself, so no person is sent.
         messages: [
           {
             role: "system",
@@ -231,6 +231,7 @@ export async function POST(req: Request) {
     route: { ...route, model: pool, source: domeConfigured() ? "dome-broker" : route.source },
     pool,
     model: modelNote,
+    engine: result,
     requestedBy: user.id,
   });
 }

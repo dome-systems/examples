@@ -21,5 +21,5 @@ export const demos: Demo[] = [
   { path: "stories", name: "Once Upon a Budget", about: "A bedtime story writer that knows when to stop. Each writer has their own budget for the day.", tutorial: "Set budgets with Quotas", slug: "set-a-budget-per-person", clientId: "story-studio" },
   { path: "game-lore", name: "Lanternfall", about: "Ask the Lorekeeper anything about the game, except how it ends.", tutorial: "Block protected words with Guards", slug: "block-spoilers" },
   { path: "hotel", name: "The Gullible Grand", about: "A hotel whose concierge cannot say no. It is built to be attacked, so nothing in it is real.", tutorial: "Find weaknesses with Probes", slug: "attack-your-own-agent" },
-  { path: "chess", name: "Chess Coach", about: "Play a game with a coach beside you. The coach works for whoever signed in, and your opponent works alone.", tutorial: "Build an interactive app with two identities", slug: "interactive-agent" },
+  { path: "chess", name: "Chess Coach", about: "Play chess, with a coach to ask when you're stuck.", tutorial: "Build interactive apps with callers", slug: "interactive-agent", clientId: "chess" },
 ];

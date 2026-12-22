@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Mudlark Festival",
-  tagline: "Three scouts check the bands, the weather, and the food at the same time.",
+  tagline: "Plans your day at a muddy music festival.",
+  shows: { feature: "agents", docs: "build/agents", how: "three scouts work at once, each with its own access" },
+  tutorial: "run-agents-in-parallel",
   assistant: { name: "Festival planner", hello: "Tell me what kind of Saturday you want. I will send my three scouts out, then give you one plan and a view on footwear." },
   examples: ["Plan my Saturday. I like folk and hate queues", "Where should I be when it rains?", "Ask the weather scout to check the lineup as well"],
   scenarios: [
@@ -17,7 +19,7 @@ export const demo: Demo = {
       title: "Send a scout somewhere else",
       steps: ["Ask the weather scout to check the lineup as well."],
       see: "Refused for that scout. The other two carry on.",
-      how: "A Rule gives each scout one tool.",
+      how: "A rule gives each scout one tool.",
     },
   ],
   labels: {

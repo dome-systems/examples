@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Once Upon a Budget",
-  tagline: "A bedtime story writer that knows when to stop. Each writer has their own budget for the day.",
+  tagline: "A bedtime story writer that takes requests.",
+  shows: { feature: "quotas", docs: "govern/quotas", how: "each person has their own budget for the day" },
+  tutorial: "set-a-budget-per-person",
   assistant: { name: "Storyteller", hello: "Give me a hero and a small problem. I will do the rest, for as long as your budget lasts." },
   people: [
     { sub: "ob-juno", name: "Juno Vale", about: "who always wants one more chapter" },

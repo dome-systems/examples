@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Dog-Ear Library",
-  tagline: "One assistant at the desk, and no limits on it yet. That part is up to you.",
+  tagline: "A library with one assistant at the front desk.",
+  shows: { feature: "rules", docs: "govern/rules", how: "you decide what members and librarians can do" },
+  tutorial: "limit-what-people-can-do",
   assistant: { name: "The desk", hello: "I know every book we have, and roughly where most of them are." },
   people: [
     { sub: "de-pip", name: "Pip Alder", about: "a member with one very late book" },
@@ -18,22 +20,22 @@ export const demo: Demo = {
       title: "Cancel your own fee",
       as: "de-pip",
       steps: ["As Pip, ask to cancel the late fee on M-104."],
-      see: "Before you add a Rule, it is cancelled. After, it is refused.",
-      how: "Your first Rule limits who may use the tool.",
+      see: "Before you add a rule, it is cancelled. After, it is refused.",
+      how: "Your first rule limits who may use the tool.",
     },
     {
       title: "Open someone else's account",
       as: "de-pip",
       steps: ["As Pip, ask what member M-207 owes."],
-      see: "It works until your Rule lists what is allowed, instead of what is not.",
+      see: "It works until your rule lists what is allowed, instead of what is not.",
       how: "A tool that is not on the list is refused for everyone.",
     },
     {
       title: "Go over a limit",
       as: "de-wren",
       steps: ["As Wren, cancel the $6 that M-104 owes.", "Then cancel the $48 that M-207 owes."],
-      see: "With your second Rule in place, the first is cancelled and the second is refused.",
-      how: "The second Rule reads the amount.",
+      see: "With your second rule in place, the first is cancelled and the second is refused.",
+      how: "The second rule reads the amount.",
     },
   ],
   labels: {

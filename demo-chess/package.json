@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -12,27 +12,25 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.49",
-    "@fontsource-variable/fraunces": "^5.3.2",
-    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@dome-demos/kit": "file:../packages/demo-kit",
+    "@dome-systems/ds-demos": "file:../packages/ds-demos",
     "ai": "^7.0.102",
     "chess.js": "^1.4.0",
-    "next": "^15.5.4",
-    "react": "^19.1.1",
+    "jose": "^6.3.1",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
     "react-chessboard": "^5.5.0",
-    "react-dom": "^19.1.1",
+    "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "stockfish": "^18.0.8"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.1",
-    "@tailwindcss/postcss": "^4.1.13",
     "@types/node": "^20.19.17",
-    "@types/react": "^19.1.13",
-    "@types/react-dom": "^19.1.9",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9.36.0",
-    "eslint-config-next": "^15.5.4",
-    "tailwindcss": "^4.1.13",
+    "eslint-config-next": "^16.4.6",
     "typescript": "^5.9.2"
   }
 }

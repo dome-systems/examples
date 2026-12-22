@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Whisk & Tell",
-  tagline: "One recipe helper for every cook. Home cooks get the quick model, and the head chef gets the careful one.",
+  tagline: "A recipe helper for home cooks and the head chef.",
+  shows: { feature: "pools", docs: "connect/pools", how: "Dome picks the model from your role" },
+  tutorial: "choose-models-by-person",
   assistant: { name: "Sous-chef", hello: "Tell me who is hungry. I will look in the pantry first, and I will not judge what I find." },
   people: [
     { sub: "wt-bea", name: "Bea Lindgren", about: "a home cook" },

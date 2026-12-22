@@ -4,7 +4,7 @@ import {
   getStockfishMode,
   getStockfishUrl,
 } from "@/lib/stockfish";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser } from "@/lib/auth";
 
 function parseEval(lines: string[] | undefined) {
   let scoreCp: number | null = null;

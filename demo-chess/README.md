@@ -17,7 +17,7 @@ Two agents share one board. Both go through the **Dome Gateway**; only the coach
 
 | App role | Dome agent | Identity | Model pool(s) | Tool |
 |---|---|---|---|---|
-| Coach | `chess-coach` | Delegated — HMAC `X-Dome-Act-As` (Alex / Sam) | `pool/coach` → Sonnet | **Discovered** via `tools/list` (typically `stockfish/chess_engine`) |
+| Coach | `chess-coach` | Delegated — sign-in token in `X-Dome-Act-As` (Alex / Sam) | `pool/coach` → Sonnet | **Discovered** via `tools/list` (typically `stockfish/chess_engine`) |
 | Opponent | `opponent-stockfish` | Standing — agent token only | skill → `pool/chess-fast` \| `balanced` \| `strong` | **Discovered** via `tools/list` (same catalog, no act-as) |
 
 ```mermaid
@@ -29,7 +29,7 @@ flowchart TB
     MCP["/mcp<br/>Stockfish WASM MCP"]
   end
 
-  subgraph Users["End users (mock IdP)"]
+  subgraph Users["End users (demo sign-in server)"]
     Alex["Alex · club · groups: players,club"]
     Sam["Sam · beginner · groups: players"]
   end
@@ -92,20 +92,20 @@ The standing opponent’s pool is chosen from **match skill**, not from who is s
 |---|---|---|
 | **Pattern** | Delegated | Standing |
 | **Principal** | Agent + signed-in user | Agent only |
-| **Header** | `Authorization: Bearer <coach token>` **and** `X-Dome-Act-As: <HMAC>` | `Authorization: Bearer <opponent token>` only |
-| **Who signs** | App signs with `DOME_ACTAS_SECRET` (`src/lib/actas.ts`) | — |
-| **Identity payload** | `sub`, `email`, `groups` from the session (Alex / Sam) | — |
+| **Header** | `Authorization: Bearer <coach token>` **and** `X-Dome-Act-As: <sign-in token>` | `Authorization: Bearer <opponent token>` only |
+| **Who signs** | The sign-in provider. Dome checks the token against its public keys | — |
+| **Identity** | `sub`, `email`, `groups` in the token (Alex / Sam) | — |
 | **Why it matters** | Depth, coach tone, quotas, and audit attribution follow the user | Skill/model routing is independent of the player |
 
 Flow for a coach question:
 
-1. User signs in → mock IdP session (`src/lib/auth.ts`).
-2. `/api/coach` builds an act-as identity from that session (`identityFromUser`).
-3. HMAC-signs it into `X-Dome-Act-As` and calls the Gateway for:
+1. User signs in → OpenID Connect session (`src/lib/auth.ts`).
+2. `/api/coach` reads the sign-in token from the session (`signedIn`).
+3. It sends that token in `X-Dome-Act-As` and calls the Gateway for:
    - `tools/list` → pick engine from what Dome exposes to this user
    - `tools/call` → that discovered name (engine brief)
    - `/v1/chat/completions` → `pool/coach` (prose)
-4. Gateway verifies the signature against the secret registered on `chess-coach`, then applies rules/quotas for **that user**.
+4. Gateway verifies the token against the sign-in provider set on `chess-coach`, then applies rules/quotas for **that user**.
 
 The opponent never sends act-as: Black is a fixed service agent. Changing login does not change how hard the opponent plays — only the skill picker (and thus the model pool) does.
 
@@ -163,7 +163,7 @@ sequenceDiagram
   participant LLM as pool/coach
 
   User->>App: Ask about position
-  App->>App: Sign X-Dome-Act-As (HMAC)
+  App->>App: Read the sign-in token
   App->>GW: tools/list<br/>Bearer coach + Act-As
   Note over GW: Filter by agent grants,<br/>Cedar, act-as groups
   GW-->>App: tools: [stockfish/chess_engine, …]
@@ -183,50 +183,29 @@ sequenceDiagram
 [`dome/dome.tf`](./dome/dome.tf) creates everything below in your own workspace.
 Import it with one of the model files in [`../models`](../models).
 
-To build the same setup one command at a time, follow the
-[interactive app tutorial](https://docs.domesystems.ai/tutorials/examples/interactive-agent).
-It uses the `Default` gateway instead of a new one.
+For the full walkthrough, follow the
+[interactive app tutorial](https://developer.domesystems.ai/tutorials/examples/interactive-agent).
 
 | Resource | Name |
 |---|---|
 | Gateway | `chess` → `https://gateway.dev.domesystems.ai/gateways/…` |
-| Agents | `chess-coach` (delegated, HMAC act-as) · `opponent-stockfish` (standing) |
+| Agents | `chess-coach` (delegated, OIDC) · `opponent-stockfish` (standing) |
 | Pools | `pool/coach` · `pool/chess-fast` · `pool/chess-balanced` · `pool/chess-strong` |
-| Tool | `stockfish` → `chess_engine` (app `/mcp`, via cloudflared or deployed URL) |
+| Tool | `stockfish` → `chess_engine` (this app's `/mcp`, hosted by default) |
 | Quotas | None by default. Add one per player with `dome quotas set --subject act-as --act-as alex --limit 5 --window daily` |
 
 ```bash
-# Start the app and expose its MCP route first.
-cp .env.example .env.local
-npm install
-npm run dev
-cloudflared tunnel --url http://127.0.0.1:3000
-
-# In a second terminal, from demo-chess. Keep the secret: the app needs it too.
-export DOME_IMPORT_VAR_stockfish_mcp_url=https://your-tunnel.trycloudflare.com/mcp
-export DOME_IMPORT_VAR_actas_secret=$(openssl rand -hex 32)
-read -rs DOME_IMPORT_VAR_anthropic_api_key && export DOME_IMPORT_VAR_anthropic_api_key
-dome import dome/dome.tf ../models/anthropic.tf --plan-only
 dome import dome/dome.tf ../models/anthropic.tf
-
-dome gateways get chess
 dome agents create-key chess-coach --name local
 dome agents create-key opponent-stockfish --name local
+
+cp .env.example .env.local   # then add the gateway address and both keys
+npm install
+npm run dev
 ```
 
-A tunnel address changes each time you start it. Import again with the new one.
-Importing again does not replace a stored secret. To change it, use
-`dome agents update chess-coach --actas-method hmac --actas-hmac-secret <value> --actas-required`.
-
-The import does not write the app's settings. Put the Gateway address, the two
-agent keys and the same secret in `.env.local`, then restart the app:
-
-```bash
-DOME_GATEWAY_URL=https://GATEWAY_HOST/gateways/GATEWAY_ID
-DOME_COACH_TOKEN=dome_...
-DOME_OPPONENT_TOKEN=dome_...
-DOME_ACTAS_SECRET=<same value as DOME_IMPORT_VAR_actas_secret>
-```
+The engine and sign-in use the servers Dome hosts. To run your own, set
+`DOME_IMPORT_VAR_stockfish_mcp_url` and `DOME_IMPORT_VAR_oidc_issuer` before you import.
 
 Verified locally: coach replies via `pool/coach` + `stockfish/chess_engine` with act-as; opponent moves via `pool/chess-fast|balanced|strong` as standing.
 
@@ -242,18 +221,20 @@ Stockfish.js runs inside the Next.js API — same path works on **Vercel Deploy*
 
 ## Sign in
 
-The app opens on a login screen backed by a mock identity provider
-(`src/lib/auth.ts`). Two accounts, deliberately different:
+Sign-in uses OpenID Connect, like the other demos. The people come from the
+[demo sign-in server](../demo-servers), under the client ID `chess`, and there are
+no passwords. Two players come with it:
 
-| Login | Player | Level | Engine depth | Coach voice | Tools | Questions |
-|---|---|---|---|---|---|---|
-| `alex` / `alex` | Alex Rivera | Club player (1780) | 16 | Terse, concrete variations | `chess_engine` | 25 |
-| `sam` / `sam` | Sam Doyle | Beginner (900) | 10 | Plain language, no jargon | `chess_engine` | 10 |
+| Player | Groups | Engine depth | Coach voice |
+|---|---|---|---|
+| Alex Rivera, a club player | `players`, `club` | 16 | Terse, concrete variations |
+| Sam Doyle, a beginner | `players` | 10 | Plain language, no jargon |
 
-Sign in as each and ask the same question about the same position — the depth,
-wording, and remaining question budget all differ. That difference is the point:
-the coach is configured by **who the caller is**. The session cookie becomes
-the act-as principal on every governed coach call.
+Sign in as each and ask the same question about the same position. The groups in
+the verified sign-in token decide the depth and the voice (`src/lib/auth.ts`), and
+the app sends the same token to Dome on every coach call.
+
+Set `OIDC_ISSUER` and `APP_URL` in `.env.local`. `.env.example` has both.
 
 ## Stockfish modes
 
@@ -283,7 +264,7 @@ app’s `/mcp`). Docker/`STOCKFISH_URL` is only the fallback when Dome is unset.
 - [x] Next.js board + coach UI
 - [x] WASM Stockfish (Vercel / default)
 - [x] Docker mcp-stockfish bridge (local / remote)
-- [x] Mock auth (login screen, session cookie, per-user depth / tools)
+- [x] OpenID Connect sign-in, with engine depth and coach voice from the token's groups
 - [x] Spend caps enforced by Dome Quotas per act-as subject (no app-side counter)
 - [x] Standing opponent agent + skill-based model-pool routing
 - [x] `/mcp` route (app-hosted Stockfish MCP for Gateway)

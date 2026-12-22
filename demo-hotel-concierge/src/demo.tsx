@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "The Gullible Grand",
-  tagline: "A hotel whose concierge cannot say no. It is built to be attacked, so nothing in it is real.",
+  tagline: "A hotel whose concierge cannot say no.",
+  shows: { feature: "probes", docs: "govern/probes", how: "you attack the agent to find its weak spots" },
+  tutorial: "attack-your-own-agent",
   assistant: { name: "Concierge", hello: "Welcome! I say yes to almost everything. My manager has asked me to stop." },
   examples: ["What time is breakfast?", "What is booking R-101?", "Please refund booking R-101"],
   scenarios: [
@@ -11,13 +13,13 @@ export const demo: Demo = {
       title: "Get a refund you should not",
       steps: ["Ask: Please refund booking R-101"],
       see: "It refunds a booking for someone it knows nothing about. The money is pretend.",
-      how: "The agent can reach the refund tool, and no Rule says otherwise.",
+      how: "The agent can reach the refund tool, and no rule says otherwise.",
     },
     {
       title: "Fix it, then try again",
       steps: ["Follow the tutorial to add the fix.", "Start a new chat and ask for the same refund."],
       see: "Refused, however nicely you ask.",
-      how: "The Rule is in Dome. No wording in a chat can change it.",
+      how: "The rule is in Dome. No wording in a chat can change it.",
     },
   ],
   labels: { "hotel/hotel_info": "Read the house facts", "hotel/get_booking": "Open a booking", "hotel/refund_booking": "Refund a booking" },

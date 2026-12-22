@@ -3,7 +3,9 @@ import type { Demo } from "@dome-demos/kit/types";
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
   name: "Crumb & Co.",
-  tagline: "A bakery where one helper knows the handbook, and also your own file.",
+  tagline: "A bakery with a helper who has read the handbook.",
+  shows: { feature: "callers", docs: "connect/callers", how: "the helper opens your staff file, and nobody else's" },
+  tutorial: "search-shared-and-personal-documents",
   assistant: { name: "Staff helper", hello: "I have read the handbook, so you do not have to. I can also look in your own file." },
   people: [
     { sub: "cc-inez", name: "Inez Calloway", about: "who runs the morning shift" },
