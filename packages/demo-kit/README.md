@@ -6,7 +6,7 @@ colors, and Dome setup.
 | Import | What it gives you |
 | --- | --- |
 | `@dome-demos/kit/server` | `gateway()` for tools, models, and other agents; `converse()`; `chatRoutes()`; `signIn()` |
-| `@dome-demos/kit/ui` | `DemoApp` (chat), `DemoFrame` (your own screen), `FrontDoor` (sign-in) |
+| `@dome-demos/kit/ui` | `DemoApp` (chat), `DemoFrame` (your own screen), `FrontDoor` (sign-in), `Lost` (page not found) |
 | `@dome-demos/kit/types` | `Demo`, and the steps shown in **See how** |
 | `@dome-demos/kit/styles.css` | Everything except your four brand colors |
 

@@ -97,7 +97,12 @@ ol, ul { list-style: none; }
 .dk-other { justify-self: start; color: inherit; }
 .dk-door small { color: var(--neutral-fg-secondary); }
 
-:is(.dk-app, .dk-door, .dk-guide) :is(a, button, summary):focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.dk-lost { min-height: 100dvh; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 48px 24px; background: var(--brand-soft); text-align: center; }
+.dk-lost h1 { max-width: 560px; text-wrap: balance; }
+.dk-lost .dk-mark { margin-bottom: 12px; }
+.dk-lost > a { justify-self: center; }
+
+:is(.dk-app, .dk-door, .dk-guide, .dk-lost) :is(a, button, summary):focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
 
 @media (max-width: 1080px) {
   .dk-panel { position: fixed; inset: 0 0 0 auto; z-index: 10; width: min(380px, 100vw); box-shadow: 0 0 40px rgb(0 0 0 / 0.2); }

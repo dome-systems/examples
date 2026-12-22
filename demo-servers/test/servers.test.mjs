@@ -181,6 +181,8 @@ test("the tool servers can live under a path, with sign-in beside them", async (
     const res = await fetch(`${at}/api/hotel/mcp`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
     assert.equal((await res.json()).result.tools.length, 3);
     assert.equal((await get("/oidc/.well-known/openid-configuration")).issuer, "https://demo.test/oidc");
+    // The user list is not at the root here, so /oidc/ goes to the page about sign-in.
+    assert.equal((await fetch(`${at}/oidc/`, { redirect: "manual" })).headers.get("location"), "/oidc");
     const { resource, authorization_servers: [login] } = await get("/.well-known/oauth-protected-resource/api/calendar/mcp");
     assert.deepEqual([resource, login], ["https://demo.test/api/calendar/mcp", "https://demo.test/api/calendar/login"]);
     assert.equal((await get("/.well-known/oauth-authorization-server/api/calendar/login")).issuer, login);

@@ -163,7 +163,8 @@ export function createDemoServer(env = process.env, { peopleFile } = {}) {
       if (logins.has(described)) return send({ status: 200, body: logins.get(described).metadata });
       const [, guarded] = url.pathname.match(/^\/\.well-known\/oauth-protected-resource\/([a-z-]+)\/mcp$/) ?? [];
       if (logins.has(guarded)) return send({ status: 200, body: { resource: `${publicUrl}${under}/${guarded}/mcp`, authorization_servers: [`${publicUrl}${under}/${guarded}/login`] } });
-      if (url.pathname === "/oidc" || url.pathname === "/oidc/") return send({ status: 302, location: "/" });
+      // The page about sign-in: the user list here, or the page something else serves when it has the root.
+      if (url.pathname === "/oidc" || url.pathname === "/oidc/") return send({ status: 302, location: under ? "/oidc" : "/" });
       if (url.pathname.startsWith("/oidc/")) {
         if (!issuer) return send({ status: 503, body: { error: "set PUBLIC_URL to use OIDC" } });
         const raw = req.method === "POST" ? await readBody(req) : "";

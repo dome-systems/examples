@@ -33,7 +33,7 @@ chat apps share [demo-kit](./packages/demo-kit).
 
 [vercel.json](./vercel.json) puts the apps, a [gallery](./demo-gallery), and the
 shared sign-in and tool servers in one Vercel project. Each app gets its own path,
-such as `/hotel`. Borrow Bot is left out, because it needs your own Slack app.
+such as `/hotel`, and `/oidc` explains the sign-in. Borrow Bot is left out, because it needs your own Slack app.
 
 - An app is built with `BASE_PATH=/hotel`. Leave it empty to run one app on its own.
 - Settings are shared by the whole project, so each app looks for its own first:
