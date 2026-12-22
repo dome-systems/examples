@@ -22,6 +22,7 @@ servers the demos connect to Dome, and a mock sign-in provider. No dependencies.
 | `/hotel/mcp` | House facts, bookings, and a refund tool that refunds nothing |
 | `/` | A page where you edit who can sign in |
 | `/oidc` | A mock OpenID Connect provider. Each demo sees only its own invented people |
+| `/greenhouse/reset`, `/calendar/reset` | `POST` here to undo what that server's tools changed |
 | `/health` | What is running |
 
 ## Run it

@@ -116,6 +116,15 @@ export function createDemoServer(env = process.env, { peopleFile } = {}) {
         }
       }
 
+      // Puts back what a demo's tools changed. The calendar's own sign-in does not apply here.
+      const restore = url.pathname.endsWith("/reset") && SERVERS[url.pathname.replace(/reset$/, "mcp")]?.reset;
+      if (restore) {
+        if (req.method !== "POST") return send({ status: 405, body: { error: "use POST" } });
+        if (env.DEMO_MCP_TOKEN && !sameToken(req.headers["x-demo-token"], env.DEMO_MCP_TOKEN)) return send({ status: 401, body: { error: "unauthorized" } });
+        await restore();
+        return send({ status: 200, body: { ok: true } });
+      }
+
       const server = SERVERS[url.pathname];
       if (server) {
         const caller = {};

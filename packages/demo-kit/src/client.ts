@@ -21,6 +21,20 @@ export function keepChat(sub: string | undefined, turns: Turn[]) {
   }
 }
 
+/** Undo everything done in this demo: every person's chat, and what its tools changed. */
+export async function startOver(resets?: boolean) {
+  if (resets) {
+    const res = await fetch(`${base}/api/reset`, { method: "POST" });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Request failed with HTTP ${res.status}`);
+  }
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith(key())) sessionStorage.removeItem(k);
+  } catch {
+    // Storage is turned off, so there is nothing to clear.
+  }
+  window.location.reload();
+}
+
 /** Send the chat so far, hear about each step as it happens, and get the reply. */
 export async function sendChat(said: Said[], onStep: (step: Step) => void): Promise<string> {
   const recent = said.slice(-20).map(({ role, text, steps }) => ({ role, text, steps }));

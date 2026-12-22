@@ -27,7 +27,7 @@ body {
 .tabs [role="tab"][aria-selected="true"] { background: rgb(255 255 255 / 0.16) !important; opacity: 1; }
 .bar nav { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .bar nav a, .bar nav button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 4px; border: 0; border-radius: 16px; background: none; color: inherit; font-family: inherit; font-size: 13px; font-weight: 500; text-decoration: none; cursor: pointer; }
-.bar nav a.leave, .bar nav button { padding-inline: 12px; }
+.bar nav a.leave, .bar nav button { padding-inline: 12px; white-space: nowrap; }
 .bar nav a:hover, .bar nav button:hover { background: rgb(255 255 255 / 0.12); }
 .bar nav a[aria-current] { background: rgb(255 255 255 / 0.22); }
 .bar :is(a, button):focus-visible, .door a:focus-visible, .patients button:focus-visible, .summary:focus-visible { outline: 2px solid var(--kc-clay); outline-offset: 2px; }

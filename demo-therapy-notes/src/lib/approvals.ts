@@ -24,6 +24,8 @@ export type AccessRequest = {
   created_at: string;
   expires_at?: string;
   decided_by?: string;
+  /** Cleared from the screen by a reset, while Dome still holds the request. */
+  hidden?: boolean;
 };
 /** action_url can decide the request, so it stays on the server. */
 export type Stored = AccessRequest & { action_url?: string };
@@ -62,7 +64,7 @@ export class Approvals {
     for (const r of expired) r.status = "expired";
     if (expired.length) this.save();
     return this.requests
-      .filter((r) => person.role === "supervisor" || r.requester.sub === person.sub)
+      .filter((r) => !r.hidden && (person.role === "supervisor" || r.requester.sub === person.sub))
       .map(({ action_url, ...rest }) => rest)
       .reverse();
   }
@@ -84,6 +86,22 @@ export class Approvals {
   /** The request this person still has open for one tool and patient. */
   open(sub: string, tool: string, patient_id: string) {
     return this.requests.find((r) => r.requester.sub === sub && r.tool === tool && r.patient_id === patient_id && ["sending", "waiting", "approved"].includes(r.status));
+  }
+
+  /**
+   * Start over. Dome still holds an open request, and sends no second notice for
+   * the same one, so keep it out of sight until someone asks for it again.
+   */
+  reset() {
+    this.requests = this.requests.filter((r) => ["sending", "waiting", "approved"].includes(r.status));
+    for (const r of this.requests) r.hidden = true;
+    this.save();
+  }
+
+  show(id: string) {
+    const request = this.get(id);
+    if (request) delete request.hidden;
+    this.save();
   }
 
   add(request: Omit<AccessRequest, "status" | "created_at">) {

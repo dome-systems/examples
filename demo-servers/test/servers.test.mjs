@@ -188,3 +188,18 @@ test("the tool servers can live under a path, with sign-in beside them", async (
     s.close();
   }
 });
+
+test("a reset puts the greenhouse back, and needs the token", async () => {
+  const call = async (name, args = {}) => (await (await rpc("/greenhouse/mcp", "tools/call", { name, arguments: args })).json()).result.structuredContent;
+  const reset = (token) => fetch(`${base}/greenhouse/reset`, { method: "POST", headers: { "x-demo-token": token } });
+  assert.equal((await reset("secret")).status, 200);
+  const before = await call("read_beds");
+  await call("water_bed", { bed: "orchid", litres: 5 });
+  await call("write_journal", { entry: "Watered the Duchess." });
+  assert.notDeepEqual(await call("read_beds"), before);
+  assert.equal((await reset("wrong")).status, 401);
+  assert.equal((await reset("secret")).status, 200);
+  assert.deepEqual(await call("read_beds"), before);
+  assert.equal((await call("read_journal")).journal.length, 1);
+  assert.equal((await fetch(`${base}/museum/reset`, { method: "POST", headers: { "x-demo-token": "secret" } })).status, 404, "nothing to reset");
+});

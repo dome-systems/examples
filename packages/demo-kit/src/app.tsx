@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AIBubble, AIBubbleContent, AIComposer, AIComposerFooter, AIComposerSend, AIComposerTextarea, AIMessage, AIMessageContent, AISuggestion, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@dome-systems/ds-demos/components";
 import { ChevronDown, PencilSquare } from "@dome-systems/ds-demos/icons";
-import { keepChat, loadChat, sendChat } from "./client";
+import { keepChat, loadChat, sendChat, startOver } from "./client";
 import { Guide } from "./guide";
 import { PeopleSwitch } from "./people";
 import { Panel, Summary } from "./trace";
@@ -14,6 +14,14 @@ type Frame = { demo: Demo; mark: ReactNode; /** Who is signed in, and their name
 /** The bar and the guide, around whatever a demo shows. */
 export function DemoFrame({ demo, mark, current, name, children }: Frame) {
   const [guide, setGuide] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [problem, setProblem] = useState("");
+  const reset = async () => {
+    setResetting(true);
+    setProblem("");
+    // The page reloads when this works.
+    await startOver(demo.resets).catch((err: Error) => (setProblem(err.message), setResetting(false)));
+  };
   return (
     <div className="dk-app">
       <header className="dk-bar dk-row">
@@ -26,8 +34,16 @@ export function DemoFrame({ demo, mark, current, name, children }: Frame) {
           <button type="button" className="dk-guide-button text-label-3" onClick={() => setGuide(true)}>
             Guide
           </button>
+          <button type="button" className="dk-guide-button text-label-3" disabled={resetting} title="Clear every chat and tool call, and start again" onClick={reset}>
+            Reset demo
+          </button>
         </div>
       </header>
+      {problem && (
+        <p className="dk-notice text-body-3" role="alert">
+          The demo was not reset. {problem}
+        </p>
+      )}
       <div className="dk-work">{children}</div>
       <Guide demo={demo} current={current} open={guide} onClose={() => setGuide(false)} />
     </div>

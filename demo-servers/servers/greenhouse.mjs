@@ -23,6 +23,10 @@ function look(bed, w) {
 
 export default {
   name: "greenhouse",
+  reset: async () => {
+    await save("watered", {});
+    await save("journal", FIRST);
+  },
   tools: [
     {
       name: "read_beds",

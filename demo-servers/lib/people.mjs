@@ -34,6 +34,9 @@ export const PEOPLE = [
   // Two friends, in the Dinner planner demo.
   { sub: "ov-nell", name: "Nell Abara", email: "nell@overlap.example", groups: ["friends"], roles: [], apps: ["dinner-planner"] },
   { sub: "ov-gus", name: "Gus Thornquist", email: "gus@overlap.example", groups: ["friends"], roles: [], apps: ["dinner-planner"] },
+  // The Museum of Mildly Haunted Objects, in the Museum loans demo.
+  { sub: "mh-ambrose", name: "Ambrose Pell", email: "ambrose@mildlyhaunted.example", groups: ["registrars"], roles: [], apps: ["museum-loans"] },
+  { sub: "mh-cordelia", name: "Cordelia Vane", email: "cordelia@mildlyhaunted.example", groups: ["curators"], roles: [], apps: ["museum-loans"] },
   // Crumb & Co., in the Bakery helper demo.
   { sub: "cc-inez", name: "Inez Calloway", email: "inez@crumbandco.example", groups: ["staff"], roles: [], apps: ["bakery-helper"] },
   { sub: "cc-bo", name: "Bo Lindqvist", email: "bo@crumbandco.example", groups: ["staff"], roles: [], apps: ["bakery-helper"] },

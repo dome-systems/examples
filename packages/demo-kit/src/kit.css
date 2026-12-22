@@ -36,7 +36,7 @@ ol, ul { list-style: none; }
 .dk-mark svg { width: 100%; height: 100%; }
 .dk-people { display: flex; gap: 2px; }
 .dk-people a, .dk-guide-button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 4px; border: 0; border-radius: 16px; background: none; color: inherit; text-decoration: none; cursor: pointer; }
-.dk-guide-button { padding: 0 12px; }
+.dk-guide-button { padding: 0 12px; white-space: nowrap; }
 .dk-people a:hover, .dk-guide-button:hover { background: color-mix(in srgb, var(--brand-ink) 12%, transparent); }
 .dk-people a[aria-current] { background: color-mix(in srgb, var(--brand-ink) 22%, transparent); }
 .dk-avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; font-weight: 600; color: #22201c; background: #f4c9a8; }

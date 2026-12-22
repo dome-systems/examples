@@ -19,6 +19,9 @@ const events = async (account) => [...ACCOUNTS[account].events.map(([offset, tim
 
 export default {
   name: "calendar",
+  reset: async () => {
+    for (const account of Object.keys(ACCOUNTS)) await save(`calendar ${account}`, []);
+  },
   /** This server checks each person's own token instead of the shared one. */
   login: { name: "Sundial", accounts: ACCOUNTS },
   tools: [

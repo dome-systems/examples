@@ -2,25 +2,33 @@ import type { Demo } from "@dome-demos/kit/types";
 
 /** What this demo says, and what to try in it. */
 export const demo: Demo = {
+  resets: true,
   name: "Museum of Mildly Haunted Objects",
   tagline: "Other museums can borrow our objects, once the curator has agreed.",
+  people: [
+    { sub: "mh-ambrose", name: "Ambrose Pell", about: "who arranges the loans" },
+    { sub: "mh-cordelia", name: "Cordelia Vane", about: "the curator, who has the last word" },
+  ],
   assistant: { name: "Loans desk", hello: "Tell me what you would like to borrow, for whom, and for how long. The curator has the last word, and so does the teapot." },
   examples: ["What could we borrow for a kitchen exhibition?", "Lend the Sighing Teapot to Port Lomas Museum for 4 weeks", "The curator has decided. Please try that loan again"],
   scenarios: [
     {
       title: "Look around",
+      as: "mh-ambrose",
       steps: ["Ask what you could borrow for a kitchen exhibition."],
       see: "An answer straight away.",
       how: "Looking needs no approval.",
     },
     {
       title: "Get one loan approved",
-      steps: ["Ask to lend the Sighing Teapot to Port Lomas Museum for 4 weeks.", "Approve it in Dome.", "Come back and say the curator has decided."],
+      as: "mh-ambrose",
+      steps: ["Ask to lend the Sighing Teapot to Port Lomas Museum for 4 weeks.", "Switch to Cordelia and approve it.", "Switch back to Ambrose and say the curator has decided."],
       see: "Paused at first, then done.",
       how: "An escalation holds the call until someone decides. The approval covers that one loan, once.",
     },
     {
       title: "Ask for the same loan again",
+      as: "mh-ambrose",
       steps: ["Ask for the same loan once more."],
       see: "Paused again.",
       how: "The approval was used up.",
