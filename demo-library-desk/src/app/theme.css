@@ -1,0 +1,7 @@
+/* The brand. Everything else comes from @dome-demos/kit. */
+:root {
+  --brand: #1f3a5f;
+  --brand-ink: #f3f6fa;
+  --brand-soft: #e9eff6;
+  --brand-accent: #eab04d;
+}

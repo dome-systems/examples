@@ -34,3 +34,9 @@ coverage/
 # macOS
 .DS_Store
 ._*
+
+# Variable values for dome import, which include keys
+vars.yaml
+
+# Local state the demos write while running
+.data/

@@ -1,0 +1,138 @@
+"use client";
+
+import { base } from "@/lib/base";
+import { useCallback, useEffect, useState } from "react";
+import { Tabs, TabsList, TabsTrigger } from "@dome-systems/ds-demos/components";
+import type { AccessRequest } from "@/lib/approvals";
+import { api, day } from "@/lib/client";
+import type { Step, ToolStep } from "@/lib/dome";
+import { CAST, type Person } from "@/lib/people";
+import { Billing, opener, type Issue } from "./billing";
+import { Face, Mark } from "./brand";
+import { Chat } from "./chat";
+import { Decisions } from "./decisions";
+import { Guide } from "./guide";
+import { Patients, type Session } from "./patients";
+import { Records } from "./records";
+import { Panel } from "./trace";
+
+const TABS = {
+  therapist: ["Chat", "Sessions"],
+  "office-admin": ["Chat", "Billing"],
+  supervisor: ["Decisions", "Patient records"],
+} as const;
+
+/** Load a list through Dome when the screen opens. */
+function useList<T>(tool: string, key: string) {
+  const [items, setItems] = useState<T[] | null>(null);
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    api<ToolStep>("/api/tool", { tool, args: {} })
+      .then((s) => (s.outcome === "returned" ? setItems((s.received as Record<string, T[]>)[key]) : setProblem(s.reason ?? "Dome refused this list.")))
+      .catch((e: Error) => setProblem(e.message));
+  }, [tool, key]);
+  return { items: items ?? [], note: problem || (items ? "" : "Loading.") };
+}
+
+export function Practice({ person }: { person: Person }) {
+  const admin = person.role === "office-admin";
+  const [tab, setTab] = useState<string>(TABS[person.role][0]);
+  const [patient, setPatient] = useState("P-201");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [requests, setRequests] = useState<AccessRequest[]>([]);
+  const [steps, setSteps] = useState<Step[] | null>(null);
+  const [guide, setGuide] = useState(false);
+  const list = useList<Session | Issue>(admin ? "notes/list_billing_issues" : "notes/list_sessions", admin ? "issues" : "sessions");
+  const sessions = admin ? [] : (list.items as Session[]);
+  const issues = admin ? (list.items as Issue[]) : [];
+
+  const refresh = useCallback(async () => {
+    try {
+      setRequests((await api<{ requests: AccessRequest[] }>("/api/requests")).requests);
+    } catch {
+      // The next refresh tries again.
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(refresh, 2500);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  // An open panel follows the newest reply.
+  const answered = useCallback((latest: Step[]) => (setSteps((open) => open && latest), void refresh()), [refresh]);
+
+  const thread = admin ? "general" : patient;
+  const setDraft = useCallback((text: string) => setDrafts((d) => ({ ...d, [thread]: text })), [thread]);
+  const waiting = requests.filter((r) => r.status === "waiting").length;
+  const theirs = sessions.filter((s) => s.patient_id === patient);
+  const choose = (id: string) => (setPatient(id), setSteps(null));
+
+  const examples = admin
+    ? [...issues.map(opener), "What happened in patient P-201's last session?"]
+    : [
+        theirs.length > 1 ? "What changed since the last session?" : "Summarize the last session",
+        "Suggest an opening question for next time",
+        "I need their full name and address for a referral letter",
+        ...(theirs[0] ? [`Delete the ${day(theirs[0].date)} session`] : []),
+      ];
+
+  return (
+    <div className="app">
+      <header className="bar">
+        <div className="brand">
+          <Mark size={28} />
+          <strong>Kettle &amp; Couch</strong>
+        </div>
+        <Tabs className="tabs" value={tab} onValueChange={(value) => (setTab(String(value)), setSteps(null))}>
+          <TabsList variant="simple" width="hug" aria-label="Screens">
+            {TABS[person.role].map((t) => (
+              <TabsTrigger key={t} value={t} count={t === "Decisions" && waiting ? waiting : undefined}>
+                {t}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <nav aria-label="Switch person">
+          {CAST.map((p) => (
+            <a key={p.sub} href={`${base}/api/auth/sign-in?person=${p.sub}`} aria-current={p.sub === person.sub ? "true" : undefined} title={`${p.sub === person.sub ? "Signed in as" : "Switch to"} ${p.name}, ${p.title.toLowerCase()}`}>
+              <Face name={p.name} sub={p.sub} />
+              <span>{p.name.split(" ")[0]}</span>
+            </a>
+          ))}
+          <button type="button" onClick={() => setGuide(true)}>
+            Guide
+          </button>
+          <a className="leave" href={`${base}/api/auth/sign-out`}>
+            Sign out
+          </a>
+        </nav>
+      </header>
+      <div className="work">
+        {(tab === "Sessions" || tab === "Patient records" || (tab === "Chat" && !admin)) && <Patients sessions={sessions} note={list.note} chosen={patient} role={person.role} onChoose={choose} />}
+        <main>
+          {tab === "Chat" && (
+            <Chat
+              key={thread}
+              person={person}
+              thread={thread}
+              title={admin ? "Assistant" : `Patient ${patient}`}
+              about={`You are ${person.name}, ${CAST.find((p) => p.sub === person.sub)?.title.toLowerCase()}`}
+              examples={examples}
+              draft={drafts[thread] ?? ""}
+              requests={requests}
+              onDraft={setDraft}
+              onSteps={setSteps}
+              onAnswered={answered}
+            />
+          )}
+          {(tab === "Sessions" || tab === "Patient records") && <Records key={patient} patient={patient} sessions={sessions} canDelete={person.role === "therapist"} onSteps={setSteps} />}
+          {tab === "Billing" && <Billing issues={issues} note={list.note} requests={requests} onStart={(text) => (setDraft(text), setTab("Chat"))} />}
+          {tab === "Decisions" && <Decisions requests={requests} onDecided={refresh} />}
+        </main>
+        {steps && <Panel steps={steps} onClose={() => setSteps(null)} />}
+      </div>
+      <Guide open={guide} onClose={() => setGuide(false)} current={person.sub} />
+    </div>
+  );
+}

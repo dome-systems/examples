@@ -1,0 +1,14 @@
+import type { Metadata } from "next";
+import "@dome-systems/ds-demos/styles.css";
+import "@dome-demos/kit/styles.css";
+import "./theme.css";
+
+export const metadata: Metadata = { title: "Mudlark Festival", description: "A festival planner that sends three scouts at once." };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}

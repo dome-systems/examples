@@ -1,0 +1,49 @@
+{
+  "name": "@dome-systems/ds-demos",
+  "version": "0.3.1",
+  "type": "module",
+  "description": "The canonical design system for Dome demos, initially based on Web Developer.",
+  "license": "UNLICENSED",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./components": {
+      "types": "./dist/components.d.ts",
+      "import": "./dist/components.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./logos": {
+      "types": "./dist/logos.d.ts",
+      "import": "./dist/logos.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./base.css": "./dist/base.css"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@shadcn/react": "^0.3.1",
+    "@tanstack/react-table": "^9.2.4",
+    "@xyflow/react": "12.12.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "simple-icons": "^16.39.0",
+    "tailwind-merge": "^3.7.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "private": true
+}

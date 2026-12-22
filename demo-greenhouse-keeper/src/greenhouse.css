@@ -1,0 +1,13 @@
+.gh { flex: 1; min-width: 0; overflow-y: auto; }
+.gh .dk-head { position: sticky; top: 0; background: var(--background); }
+.gh-body { display: grid; gap: 24px; padding-block: 24px; }
+.gh-run { color: var(--neutral-fg-secondary); }
+.gh-run code { padding: 2px 6px; border-radius: 6px; background: var(--neutral-bg-muted); color: var(--neutral-fg); font: 12px/1.6 var(--font-mono), ui-monospace, monospace; }
+.gh-beds { display: grid; }
+.gh-beds li { display: grid; gap: 8px; padding-block: 16px; border-bottom: 1px solid var(--border); }
+.gh-beds li:first-child { padding-top: 0; }
+.gh-beds p, .gh-journal time { color: var(--neutral-fg-secondary); }
+.gh-meter { height: 8px; border-radius: 4px; background: var(--brand-soft); overflow: hidden; }
+.gh-meter span { display: block; height: 100%; border-radius: 4px; background: var(--brand); transition: width 0.6s ease-out; }
+.gh-meter[data-dry] span { background: var(--brand-accent); }
+.gh-journal { display: grid; gap: 14px; margin-top: 12px; }

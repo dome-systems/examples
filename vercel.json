@@ -1,0 +1,297 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "iad1"
+  ],
+  "services": {
+    "gallery": {
+      "root": "demo-gallery",
+      "framework": "nextjs"
+    },
+    "servers": {
+      "root": "demo-servers",
+      "entrypoint": "hosted.mjs"
+    },
+    "therapy": {
+      "root": "demo-therapy-notes",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/therapy next build"
+    },
+    "running": {
+      "root": "demo-running-coach",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/running next build"
+    },
+    "library": {
+      "root": "demo-library-desk",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/library next build"
+    },
+    "museum": {
+      "root": "demo-museum-loans",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/museum next build"
+    },
+    "dinner": {
+      "root": "demo-dinner-planner",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/dinner next build"
+    },
+    "bakery": {
+      "root": "demo-bakery-helper",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/bakery next build"
+    },
+    "travel": {
+      "root": "demo-trip-planner",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/travel next build"
+    },
+    "festival": {
+      "root": "demo-festival-planner",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/festival next build"
+    },
+    "greenhouse": {
+      "root": "demo-greenhouse-keeper",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/greenhouse next build"
+    },
+    "recipes": {
+      "root": "demo-recipe-studio",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/recipes next build"
+    },
+    "box-office": {
+      "root": "demo-box-office",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/box-office next build"
+    },
+    "stories": {
+      "root": "demo-story-studio",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/stories next build"
+    },
+    "game-lore": {
+      "root": "demo-lore-keeper",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/game-lore next build"
+    },
+    "hotel": {
+      "root": "demo-hotel-concierge",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/hotel next build"
+    },
+    "chess": {
+      "root": "demo-chess",
+      "framework": "nextjs",
+      "buildCommand": "BASE_PATH=/chess next build"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/oidc/(.*)",
+      "destination": {
+        "service": "servers"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "servers"
+      }
+    },
+    {
+      "source": "/.well-known/(.*)",
+      "destination": {
+        "service": "servers"
+      }
+    },
+    {
+      "source": "/therapy",
+      "destination": {
+        "service": "therapy"
+      }
+    },
+    {
+      "source": "/therapy/(.*)",
+      "destination": {
+        "service": "therapy"
+      }
+    },
+    {
+      "source": "/running",
+      "destination": {
+        "service": "running"
+      }
+    },
+    {
+      "source": "/running/(.*)",
+      "destination": {
+        "service": "running"
+      }
+    },
+    {
+      "source": "/library",
+      "destination": {
+        "service": "library"
+      }
+    },
+    {
+      "source": "/library/(.*)",
+      "destination": {
+        "service": "library"
+      }
+    },
+    {
+      "source": "/museum",
+      "destination": {
+        "service": "museum"
+      }
+    },
+    {
+      "source": "/museum/(.*)",
+      "destination": {
+        "service": "museum"
+      }
+    },
+    {
+      "source": "/dinner",
+      "destination": {
+        "service": "dinner"
+      }
+    },
+    {
+      "source": "/dinner/(.*)",
+      "destination": {
+        "service": "dinner"
+      }
+    },
+    {
+      "source": "/bakery",
+      "destination": {
+        "service": "bakery"
+      }
+    },
+    {
+      "source": "/bakery/(.*)",
+      "destination": {
+        "service": "bakery"
+      }
+    },
+    {
+      "source": "/travel",
+      "destination": {
+        "service": "travel"
+      }
+    },
+    {
+      "source": "/travel/(.*)",
+      "destination": {
+        "service": "travel"
+      }
+    },
+    {
+      "source": "/festival",
+      "destination": {
+        "service": "festival"
+      }
+    },
+    {
+      "source": "/festival/(.*)",
+      "destination": {
+        "service": "festival"
+      }
+    },
+    {
+      "source": "/greenhouse",
+      "destination": {
+        "service": "greenhouse"
+      }
+    },
+    {
+      "source": "/greenhouse/(.*)",
+      "destination": {
+        "service": "greenhouse"
+      }
+    },
+    {
+      "source": "/recipes",
+      "destination": {
+        "service": "recipes"
+      }
+    },
+    {
+      "source": "/recipes/(.*)",
+      "destination": {
+        "service": "recipes"
+      }
+    },
+    {
+      "source": "/box-office",
+      "destination": {
+        "service": "box-office"
+      }
+    },
+    {
+      "source": "/box-office/(.*)",
+      "destination": {
+        "service": "box-office"
+      }
+    },
+    {
+      "source": "/stories",
+      "destination": {
+        "service": "stories"
+      }
+    },
+    {
+      "source": "/stories/(.*)",
+      "destination": {
+        "service": "stories"
+      }
+    },
+    {
+      "source": "/game-lore",
+      "destination": {
+        "service": "game-lore"
+      }
+    },
+    {
+      "source": "/game-lore/(.*)",
+      "destination": {
+        "service": "game-lore"
+      }
+    },
+    {
+      "source": "/hotel",
+      "destination": {
+        "service": "hotel"
+      }
+    },
+    {
+      "source": "/hotel/(.*)",
+      "destination": {
+        "service": "hotel"
+      }
+    },
+    {
+      "source": "/chess",
+      "destination": {
+        "service": "chess"
+      }
+    },
+    {
+      "source": "/chess/(.*)",
+      "destination": {
+        "service": "chess"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "gallery"
+      }
+    }
+  ]
+}

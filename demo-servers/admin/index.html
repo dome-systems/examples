@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo sign-in</title>
+    <link rel="stylesheet" href="/admin/admin.css" />
+  </head>
+  <body>
+    <main id="lock" hidden>
+      <form id="unlock">
+        <h1>Demo sign-in</h1>
+        <p>Edit the invented people who can sign in to the demo apps.</p>
+        <label>Admin key <input id="key" type="password" autocomplete="off" required /></label>
+        <p class="error" role="alert"></p>
+        <button class="primary">Open</button>
+        <small>The key is <code>DEMO_ADMIN_KEY</code> in <code>demo-servers/.env</code>.</small>
+      </form>
+    </main>
+
+    <div id="app" hidden>
+      <header class="bar">
+        <strong>Demo sign-in</strong>
+        <button id="leave" class="quiet">Lock</button>
+      </header>
+      <div class="work">
+        <nav id="apps" aria-label="Apps"></nav>
+        <main>
+          <div class="head">
+            <h1 id="title"></h1>
+            <div>
+              <button id="reset-all">Reset to default</button>
+              <button id="add" class="primary">Add user</button>
+            </div>
+          </div>
+          <p id="note"></p>
+          <p id="status" role="status"></p>
+          <table>
+            <thead>
+              <tr><th>User</th><th>Apps</th><th>Groups and roles</th><th>Attributes</th></tr>
+            </thead>
+            <tbody id="users"></tbody>
+          </table>
+        </main>
+        <aside id="editor" aria-labelledby="editor-title" hidden></aside>
+      </div>
+    </div>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2></h2>
+        <p></p>
+        <div>
+          <button value="no">Cancel</button>
+          <button value="yes" class="danger"></button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/admin/admin.js"></script>
+  </body>
+</html>

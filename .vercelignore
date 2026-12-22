@@ -1,0 +1,15 @@
+# Not part of the site
+demo-borrow-bot
+demo-snack-hq
+github-activity-report
+models
+
+# Local only
+**/node_modules
+**/.next
+**/.data
+**/.env
+**/.env.*
+**/*.tsbuildinfo
+**/.vercel-env-upload
+**/.dome
