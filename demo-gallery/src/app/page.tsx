@@ -1,6 +1,4 @@
-import { demos } from "@/demos";
-
-const TUTORIALS = "https://developer.domesystems.ai/tutorials/examples";
+import { demos, TUTORIALS } from "@/demos";
 
 export default function Page() {
   return (
@@ -9,7 +7,7 @@ export default function Page() {
         <h1 className="text-heading-1">Dome example apps</h1>
         <p className="text-body-1">Small apps that each show one way to keep an agent in check. Try one, then follow its tutorial to build it yourself.</p>
       </header>
-      <ul>
+      <ul className="cards">
         {demos.map((d) => (
           <li key={d.path}>
             {/* Each demo is a separate app, so these are plain links. */}
@@ -24,7 +22,7 @@ export default function Page() {
           </li>
         ))}
       </ul>
-      <footer className="text-body-3">Everyone and everything in these apps is invented. Do not type anything private.</footer>
+      <footer className="text-body-3">Everyone and everything in these apps is invented. Do not type anything private. <a href="/oidc">How sign-in works</a></footer>
     </main>
   );
 }
