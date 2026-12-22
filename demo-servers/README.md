@@ -76,8 +76,9 @@ Changes are saved in `.data/people.json`, which git ignores.
 - Set `OIDC_PRIVATE_JWK`, so tokens survive a restart, and run one instance: the
   record of used sign-in codes is in memory.
 - Use a long, random `DEMO_ADMIN_KEY`, or leave it out to turn the user page off.
-  The page is served at your public address too. On a host without a permanent
-  disk, changes are lost when the server restarts.
+  The page is served at your public address too, and five wrong keys in a minute
+  make a visitor wait. On a host without a permanent disk, changes are lost when
+  the server restarts, and two copies of the server can disagree until then.
 - The mock provider has no passwords. Anyone can be any of its people. Trust it
   only from a throwaway Dome workspace with invented data.
 

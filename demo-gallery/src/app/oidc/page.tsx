@@ -62,7 +62,7 @@ export default function Page() {
       <section className="prose text-body-2">
         <h2 className="text-heading-3">Change who can sign in</h2>
         <p className="quiet">
-          The admin page is off here, because everyone shares these people. <a href={RUN_IT}>Run your own copy</a>, then open <code>http://localhost:4000</code> and enter your admin key. You can add people, change their groups and roles, and reset them.
+          Every visitor shares the people here. For a list of your own, <a href={RUN_IT}>run your own copy</a>, then open <code>http://localhost:4000</code> and enter your admin key. You can add people, change their groups and roles, and reset them.
         </p>
       </section>
 

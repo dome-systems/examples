@@ -3,8 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
     <title>Demo sign-in</title>
-    <link rel="stylesheet" href="/admin/admin.css" />
+    <link rel="stylesheet" href="admin/admin.css" />
   </head>
   <body>
     <main id="lock" hidden>
@@ -14,7 +15,7 @@
         <label>Admin key <input id="key" type="password" autocomplete="off" required /></label>
         <p class="error" role="alert"></p>
         <button class="primary">Open</button>
-        <small>The key is <code>DEMO_ADMIN_KEY</code> in <code>demo-servers/.env</code>.</small>
+        <small>The key is <code>DEMO_ADMIN_KEY</code> in the server's settings.</small>
       </form>
     </main>
 
@@ -56,6 +57,6 @@
         </div>
       </form>
     </dialog>
-    <script type="module" src="/admin/admin.js"></script>
+    <script type="module" src="admin/admin.js"></script>
   </body>
 </html>

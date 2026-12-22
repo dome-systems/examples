@@ -72,8 +72,9 @@ test("each demo signs in only its own people", async () => {
   assert.doesNotMatch(await page("running-coach"), /Nadia|Ben Okafor/);
 });
 
+/** Each key is its own visitor, because wrong ones have to wait. */
 const admin = async (method, path, body, key = ADMIN) => {
-  const res = await fetch(base + path, { method, headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body) });
+  const res = await fetch(base + path, { method, headers: { authorization: `Bearer ${key}`, "x-real-ip": key }, body: body && JSON.stringify(body) });
   return { status: res.status, ...(await res.json()) };
 };
 /** Signs in the way an app does, and returns what its token says. */
@@ -100,6 +101,25 @@ test("users need the admin key, and the page itself holds none", async () => {
   await new Promise((r) => off.listen(0, r));
   assert.equal((await fetch(`http://localhost:${off.address().port}/admin/users`, { headers: { authorization: "Bearer short" } })).status, 503);
   off.close();
+});
+
+test("the user list works under sign-in, and guessing gets slower", async () => {
+  const s = createDemoServer({ PUBLIC_URL: "https://demo.test", TOOLS_PATH: "/api", DEMO_ADMIN_KEY: ADMIN });
+  await new Promise((r) => s.listen(0, r));
+  const at = `http://localhost:${s.address().port}`;
+  const list = (key, ip) => fetch(`${at}/oidc/admin/users`, { headers: { authorization: `Bearer ${key}`, "x-real-ip": ip } });
+  try {
+    assert.match(await (await fetch(`${at}/oidc/admin`)).text(), /Admin key/);
+    for (const [file, type] of [["admin.css", "text/css"], ["admin.js", "text/javascript"]]) assert.match((await fetch(`${at}/oidc/admin/${file}`)).headers.get("content-type"), new RegExp(type));
+    assert.equal((await fetch(`${at}/oidc/admin/`, { redirect: "manual" })).headers.get("location"), "/oidc/admin");
+    const { users, kept } = await (await list(ADMIN, "1.1.1.1")).json();
+    assert.ok(users.length > 10 && kept === false);
+    for (let i = 0; i < 5; i++) assert.equal((await list("wrong", "2.2.2.2")).status, 401);
+    assert.equal((await list(ADMIN, "2.2.2.2")).status, 429, "even the right key waits");
+    assert.equal((await list(ADMIN, "1.1.1.1")).status, 200, "nobody else waits");
+  } finally {
+    s.close();
+  }
 });
 
 test("an edit reaches the next token, and a reset takes it back", async () => {

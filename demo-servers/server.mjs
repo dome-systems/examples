@@ -27,7 +27,9 @@ const SERVERS = Object.fromEntries(
   [bakeryDocs, boxOffice, calendar, festival, greenhouse, hotel, libraryDesk, lore, museum, pantry, runningClub, snacks, therapyNotes, toolLibrary, trips].map((s) => [`/${s.name}/mcp`, s]),
 );
 const MAX_BODY = 64 * 1024;
-const MIN_ADMIN_KEY = 16;
+const MIN_ADMIN_KEY = 12;
+/** Wrong admin keys one visitor can try in a minute. */
+const MAX_WRONG_KEYS = 5;
 
 /** The admin page. It holds no data: that comes from /admin/users, with the key. */
 const asset = (name, type) => ({ type, text: readFileSync(new URL(`./admin/${name}`, import.meta.url), "utf8") });
@@ -55,6 +57,19 @@ function sameToken(given, expected) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/** Slows down guessing. It answers whether a visitor has to wait, and counts a wrong key. */
+function guesses() {
+  const wrong = new Map();
+  const recent = (who) => (wrong.get(who) ?? []).filter((t) => t > Date.now() - 60_000);
+  return {
+    tooMany: (who) => recent(who).length >= MAX_WRONG_KEYS,
+    count(who) {
+      if (wrong.size > 1000) for (const key of wrong.keys()) if (!recent(key).length) wrong.delete(key);
+      wrong.set(who, [...recent(who), Date.now()]);
+    },
+  };
+}
+
 /** Reads and changes the people who can sign in. Every answer is the whole list. */
 function admin(people, method, path, input) {
   const sub = path.startsWith("/admin/users/") ? decodeURIComponent(path.slice("/admin/users/".length)) : undefined;
@@ -70,6 +85,7 @@ function admin(people, method, path, input) {
 export function createDemoServer(env = process.env, { peopleFile } = {}) {
   const people = createPeople(peopleFile);
   const adminKey = env.DEMO_ADMIN_KEY ?? "";
+  const attempts = guesses();
   const publicUrl = env.PUBLIC_URL?.replace(/\/$/, "");
   // Where the tool servers live when something else has the root, such as /api. Sign-in stays at /oidc.
   const under = env.TOOLS_PATH ?? "";
@@ -96,19 +112,30 @@ export function createDemoServer(env = process.env, { peopleFile } = {}) {
       if (under) url.pathname = url.pathname.replace(under, "") || "/";
       if (url.pathname === "/health") return send({ status: 200, body: { ok: true, mcp: Object.keys(SERVERS), oidc: issuer?.issuer ?? null } });
 
+      // The user list also lives under sign-in, for when something else has the root.
+      if (url.pathname === "/oidc/admin/") return send({ status: 302, location: "/oidc/admin" });
+      if (url.pathname === "/oidc/admin") url.pathname = "/";
+      else if (url.pathname.startsWith("/oidc/admin/")) url.pathname = url.pathname.slice("/oidc".length);
+
       if (PAGE[url.pathname] && req.method === "GET") {
         const { type, text } = PAGE[url.pathname];
         res.writeHead(200, { "content-type": type, "content-security-policy": PAGE_POLICY, "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" });
         return res.end(text);
       }
       if (url.pathname.startsWith("/admin/")) {
-        if (adminKey.length < MIN_ADMIN_KEY) return send({ status: 503, body: { error: `Set DEMO_ADMIN_KEY in .env to at least ${MIN_ADMIN_KEY} characters, then restart the server.` } });
+        if (adminKey.length < MIN_ADMIN_KEY) return send({ status: 503, body: { error: `The admin page is off. To use it, set DEMO_ADMIN_KEY to at least ${MIN_ADMIN_KEY} characters, then restart the server.` } });
         // A header, not a cookie, so another website cannot act for you.
-        if (!sameToken(req.headers.authorization, `Bearer ${adminKey}`)) return send({ status: 401, body: { error: "That key is not right." } });
+        const visitor = req.headers["x-real-ip"] ?? req.socket?.remoteAddress ?? "";
+        if (attempts.tooMany(visitor)) return send({ status: 429, body: { error: "That is too many wrong keys. Wait a minute, then try again." } });
+        if (!sameToken(req.headers.authorization, `Bearer ${adminKey}`)) {
+          attempts.count(visitor);
+          return send({ status: 401, body: { error: "That key is not right." } });
+        }
         const raw = await readBody(req);
         if (raw === null) return send({ status: 413, body: { error: "That is too much text." } });
         try {
-          return send(admin(people, req.method, url.pathname, raw ? JSON.parse(raw) : undefined));
+          const { status, body } = admin(people, req.method, url.pathname, raw ? JSON.parse(raw) : undefined);
+          return send({ status, body: { ...body, kept: Boolean(peopleFile) } });
         } catch (err) {
           if (err instanceof SyntaxError || err instanceof URIError) return send({ status: 400, body: { error: "The request could not be read." } });
           if (isInvalid(err)) return send({ status: 400, body: { error: err.message } });
