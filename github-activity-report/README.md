@@ -1,168 +1,31 @@
 # GitHub activity report
 
-Reads one developer's recent GitHub activity across a set of repositories, has an
-LLM write a short three-section report — what they finished, what is still moving,
-and what issues the team opened — and posts it to a Slack channel.
+Reads one developer's recent GitHub activity, has a model write a short report, and
+prints it or posts it to Slack. It is a job, not a chat: nobody is there when it runs.
 
-Everything goes through the Dome gateway: GitHub is read with governed MCP tool
-calls and the report comes from an LLM call on the same gateway, so this program
-holds no GitHub credential and no model credential of its own — only a Dome agent
-key.
+Everything except the Slack post goes through a Dome gateway. The program holds an agent
+key, and no GitHub or model credential. It may use two GitHub tools, and a rule in
+[dome/dome.tf](./dome/dome.tf) refuses the rest.
 
-The agent is entitled to exactly two read tools. GitHub's MCP server publishes its
-whole write surface on the same connection, so being unable to merge a pull
-request or file an issue is a property the Blueprint proves rather than a promise
-the code makes; see [Read-only is a guardrail, not a convention](#read-only-is-a-guardrail-not-a-convention).
-
-The layout keeps governance separate from implementation:
-
-```text
-github-activity-report/
-├── dome/         # Blueprint documents, generated locks, recorded bindings
-├── python/       # Python runtime, dependencies, and tests
-├── typescript/   # TypeScript runtime and dependencies
-├── go/           # Go runtime and module
-└── .env          # your credentials, ignored by git
-```
-
-`dome/dome-agent.yaml` and `dome/dome-workspace.yaml` are the agent — identity,
-entitlements, the closed-world guardrail, and the checks. The other three
-directories are interchangeable processes that carry that same agent to the
-Gateway. Swap `runtime.command` to pick a language; do not edit the
-entitlements.
-
-## Setup
-
-Python (the Blueprint's default runtime):
+Follow the [tutorial](https://developer.domesystems.ai/tutorials/examples/noninteractive-agent)
+for every step. In short:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r python/requirements.txt
+dome import dome/dome.tf ../models/anthropic.tf
+dome agents create-key github-activity-report --name local
+cp .env.example .env   # then fill it in
+
+python3 -m venv .venv && .venv/bin/pip install -r python/requirements.txt
+source .env && .venv/bin/python python/main.py
 ```
 
-TypeScript (Node 22+, talks to the Gateway over HTTP — there is no TS SDK yet):
+`typescript/` and `go/` hold the same program, with the same settings:
 
 ```bash
-cd typescript && npm install && cd ..
+npm --prefix typescript install
+source .env && typescript/node_modules/.bin/tsx typescript/main.ts
+source .env && go -C go run .
 ```
-
-Go (stdlib only):
-
-```bash
-# nothing to install; `go -C go run .` from the example root
-```
-
-Blueprint commands run from `dome/`. The runtime uses the `python` on `PATH`,
-runs `python/main.py` from the example root, and defaults to
-`OUTPUT_MODE=stdout`. To run the same agent in another language:
-
-```bash
-cd dome
-dome blueprint up -- typescript/node_modules/.bin/tsx typescript/main.ts
-dome blueprint up -- go -C go run .
-```
-
-## Running it in a workspace
-
-Two Blueprint documents describe everything this agent needs, so a new
-environment is a matter of applying them rather than clicking through the
-dashboard:
-
-| Document | Declares |
-|---|---|
-| `dome/dome-workspace.yaml` | everything the workspace provides: the `Default` Gateway, the `GitHub` MCP connection, and the `claude-sonnet` model connection |
-| `dome/dome-agent.yaml` | what the agent asserts about itself: identity, entitlements, the guardrail, the checks, and the resource names it passes to the program |
-
-Those names are the workspace's, not this program's, and they are the seam
-between the four directories. `dome/dome-workspace.yaml` attaches the connection and the
-model to a Gateway; `dome/dome-agent.yaml` entitles `GitHub/…` tools and the
-`claude-sonnet` model on that Gateway, and passes both names to the program through
-`runtime.environment.defaults`. So pointing this agent at a workspace that spells
-them differently is an edit to the two documents and nothing more — every
-runtime takes the names as configuration and does not need to change.
-
-Tools are addressed `connection/tool` and **both halves are case-sensitive**: a
-connection named `GitHub` publishes `GitHub/list_issues`, and `github/list_issues`
-resolves to nothing. Check the workspace's own spelling with `dome tool list`
-before writing entitlements.
-
-### Assess and bring it up
-
-```bash
-cp .env.prod.example .env
-# Set GITHUB_USERNAME. Set GITHUB_MCP_TOKEN and ANTHROPIC_API_KEY only when
-# those named workspace resources do not already exist.
-dome context use <your-workspace>     # `dome context list` if you don't know its name
-cd dome
-
-# The CLI discovers ../.env for both documents. No sourcing or --env-file.
-dome blueprint assess
-dome blueprint status
-dome blueprint up --provision-key --write-key-to ../.env
-```
-
-`up` reassesses, applies the workspace before the agent, records the initial
-bindings automatically, provisions the agent key, and runs the report. The
-first run stays on stdout because that is the Blueprint default. Later runs are
-just:
-
-```bash
-dome blueprint status
-dome blueprint up
-```
-
-`up` injects `DOME_AGENT_API_KEY`, `DOME_GATEWAY_URL`, `DOME_API_URL`,
-`DOME_WORKSPACE_ID` and `DOME_AGENT_ID` from the applied Blueprint and runs
-`python/main.py`. A Blueprint names credential variables but never stores their
-values; create-if-missing resources read a secret only when creation needs it.
-If the `GitHub` connection or `claude-sonnet` model already exists, `assess`
-reports the corresponding credential as unread.
-
-`--provision-key` creates or rotates this user's agent key. Rotation invalidates
-whatever key was there before, so it asks first; `--yes` answers in advance.
-`--write-key-to` is what makes it a one-time step: the key is written as an
-`export` statement, replacing any previous one, and the file is left readable
-only by you. Without it nothing is persisted, which is the right default for a
-credential but means the flag is needed on every run.
-
-The `export` prefixes are not required — `NAME=value` parses too — but they keep
-the same file usable with `source .env` when running `python/main.py` directly. Values
-already in your environment win over the file, so a one-off override needs no
-edit. Use `--env-file` for a file under another name, and keep any file holding a
-key out of version control; `run` warns when git does not ignore the one it wrote
-to.
-
-`.env` and `.env.*` are covered by `.gitignore`. Treat the file as the credential
-it holds, and re-provision when the key is revoked or rotated elsewhere.
-
-Set `OUTPUT_MODE=slack` plus either `SLACK_WEBHOOK_URL`, or
-`SLACK_BOT_TOKEN` and `SLACK_CHANNEL`, only after reviewing stdout.
-
-## Running it directly
-
-Useful for iterating without a Blueprint. Every variable is documented in the
-docstring at the top of `python/main.py`. Nothing here is optional guesswork: the tool
-and model names must match what the target workspace actually publishes, which is
-what the Blueprint would otherwise pass in for you.
-
-```bash
-DOME_AGENT_API_KEY=<agent key or envelope> \
-DOME_GATEWAY_URL=https://gateway.example/gateways/<gateway-uuid> \
-DOME_API_URL=https://app.domesystems.ai \
-GITHUB_USERNAME=dcohen \
-GITHUB_REPOS=dome-systems/prod-dome,dome-systems/sdk-dome-python \
-SUMMARY_MODEL=claude-sonnet \
-GITHUB_PR_SEARCH_TOOL=GitHub/search_pull_requests \
-GITHUB_ISSUE_LIST_TOOL=GitHub/list_issues \
-OUTPUT_MODE=stdout \
-.venv/bin/python python/main.py --lookback-hours 72
-# or: typescript/node_modules/.bin/tsx typescript/main.ts --lookback-hours 72
-# or: go -C go run . --lookback-hours 72
-```
-
-To post to Slack, drop `OUTPUT_MODE` and set either `SLACK_WEBHOOK_URL`, or
-`SLACK_BOT_TOKEN` together with `SLACK_CHANNEL`.
 
 ## Tests
 
@@ -181,24 +44,6 @@ prompt are all importable and covered. Only the gateway is faked, and only at th
 SDK boundary: the fake hands back real `dome.ToolCallResult` objects carrying the
 JSON GitHub's MCP server actually returns.
 
-## Read-only is a guardrail, not a convention
-
-`dome/dome-agent.yaml` sets `entitlements.exclusive: true`. That makes the entitled
-lists a closed world rather than a minimum, and compiles a generated
-`dome-exclusive-entitlements.cedar` into the Revision:
-
-```cedar
-forbid (principal is Dome::Agent, action == Dome::Action::"mcp:call", resource)
-unless { resource in [Dome::MCPTool::"GitHub/list_issues", Dome::MCPTool::"GitHub/search_pull_requests"] };
-```
-
-The point is the `unless`. A hand-written deny-list would name today's mutating
-tools and quietly stop covering the next one GitHub ships; a closed world denies
-everything that is not one of the two reads, including tools that do not exist
-yet. The `checks` block then asserts both halves — the two reads allowed, three
-mutating tools denied — and `dome blueprint assess` re-runs them against the live
-effective policy in every environment.
-
 ## Things that bite
 
 - **The agent key must be exchanged, not sent raw.** A key minted through the API
@@ -207,39 +52,12 @@ effective policy in every environment.
   It has to be exchanged at the control plane first, which is why `DOME_API_URL`
   is required. The SDK's `auto` mode resolves to raw whenever a gateway URL is
   set, so this program names `exchange` explicitly.
-- **A reasoning model can spend its whole budget and return nothing.** Hidden
-  reasoning bills against the output ceiling, and raising the ceiling only helps
-  until the gateway's own upstream timeout cuts the request off — so past a
-  point such a model simply cannot finish this task. The declared
-  `gpt-5.5` is one; `claude-sonnet` answers directly, which makes this worth watching rather than
-  theoretical: an empty completion is reported with its `finish_reason` and token
-  count so the case is recognisable rather than looking like a server fault. If
-  you see `finish_reason=length` with no text, point `SUMMARY_MODEL` at a model
-  that answers directly.
-- **`exclusive: true` starts managing the agent's rule bundle.** Omitting a
-  `rules` block normally means "leave the existing user-authored bundle alone".
-  With `exclusive`, the compiler synthesizes one, and apply then owns it. On an
-  agent that already had a hand-written bundle, that is a replacement.
 - **A check on a tool the connection does not publish does not pass — it does not
   resolve.** Checks resolve against the observed catalog, so an unpublished
   resource is reported as `Unresolved`. This is why the connection uses the plain
   MCP endpoint rather than the `/readonly` variant GitHub also offers: on a
   read-only endpoint the mutating tools would be absent, and the deny-checks that
   prove the guardrail would have nothing to resolve against.
-- **GitHub is renaming its write tools underneath you.** The server is moving from
-  a consolidated `issue_write` to feature-flagged granular tools (`create_issue`
-  and friends), so which of them a given deployment publishes varies. If
-  `issue-write-denied` starts reporting `Unresolved`, the tool was renamed, not
-  un-denied — repoint the check. The guardrail itself is unaffected, because it
-  denies by omission rather than by name.
-- **Tool names drift, so they are configuration.** `GITHUB_PR_SEARCH_TOOL` and
-  `GITHUB_ISSUE_LIST_TOOL` carry them, supplied by the Blueprint under
-  `runtime.environment.defaults` and overridable from the environment. The program
-  checks the published catalog before doing any work — a missing tool fails
-  immediately, names what the Gateway does publish, and says which variable to
-  set. `python/main.py`'s own constants are a fallback for running without a Blueprint
-  and name no particular workspace's spelling, so trust the Blueprint or the
-  environment over them.
 - **`search_issues` is no longer a search.** GitHub's MCP server now documents it
   as natural-language semantic matching, which cannot be trusted to return every
   issue opened in a window. The issues section therefore uses `list_issues` per
@@ -265,43 +83,9 @@ effective policy in every environment.
   argument for the fine-grained kind here. For public repositories `public_repo`
   alone is enough. Note that the guardrail constrains the *agent*, not the token:
   anything else holding that token still has whatever it grants.
-- **Generated context names are not stable identifiers.** A context name is
-  derived from the org, tenant and workspace names at sync time, so a sync that
-  runs before the org name resolves produces one name and the next sync renames
-  it — `--context` in a saved script or a note to a colleague then matches
-  nothing, with no hint that the name merely moved. Run `dome context use` once
-  and let commands inherit it; reach for `dome context list` when a name that
-  worked yesterday stops matching.
-- **`dome blueprint up` is not a deployment.** Run it from `dome/`; it
-  supervises one local process.
-  A recurring report still needs a cron job or container of its own, consuming
-  the same environment the Blueprint declares.
-- **The two applies need different permissions.** Workspace apply needs
-  `gateway.manage`; agent apply needs `agent.register` and `rules.deploy`. If
-  those are different people, `assess` reports a handoff rather than failing.
-- **No environment variable this program reads may start with `DOME_`** unless the
-  Blueprint runtime injects it. That namespace is reserved, which is why the
-  model name is `SUMMARY_MODEL` rather than `DOME_MODEL`.
 - **Slack is the one ungoverned hop.** The bot token lives in `.env` and the
   post goes straight to Slack. Routing it through the Gateway's
   `slack_send_message` tool would put it under the same policy as everything else.
 - **The report carries private repository content.** Pull request and issue titles
   from private repositories go into whatever channel you point it at, so pick the
   channel as deliberately as you picked the token's scope.
-
-## Why the hosted MCP server, and not Dome's GitHub catalog integration
-
-Dome ships a GitHub REST toolset in its own catalog, with tools named
-`repos-list-issues`, `repos-list-pulls`, `repos-pulls-merge` and so on. Two
-reasons this agent does not use it.
-
-A workspace Blueprint can only declare a `streamable-http` MCP connection.
-Catalog connections are instantiated exclusively through
-`InstallCatalogConnection` from the dashboard, which would put the one thing this
-repository exists to declare back into a per-environment click-through — the
-declaration could not be checked, diffed or pinned.
-
-The two toolsets are also not interchangeable. Every tool name here would change,
-so the entitlements, the `GITHUB_*_TOOL` values and all six checks are written
-against one or the other and cannot straddle both. Anyone repointing this agent at
-the catalog toolset is editing both documents, not swapping a URL.

@@ -5,7 +5,7 @@ Runnable agents that show how Dome governs real workloads.
 | Example | Mode | Identity | What it does |
 |---|---|---|---|
 | [Chess Coach](./demo-chess) | [Interactive](https://docs.domesystems.ai/tutorials/examples/interactive-agent) | Delegated coach + standing opponent | A playable chess app with two governed agents. The coach acts for the signed-in player; the opponent acts as itself. Both discover Stockfish through the Gateway, and model pools change independently of app code. |
-| [GitHub activity report](./github-activity-report) | [Noninteractive](https://docs.domesystems.ai/tutorials/examples/noninteractive-agent) | Standing | On a schedule or an ad-hoc run, reads one developer's recent GitHub activity through governed MCP tools, has a model write a short report, and posts it (or prints it). Python, TypeScript, and Go are interchangeable runtimes for the same Blueprint. Nobody is chatting with the agent. |
+| [GitHub activity report](./github-activity-report) | [Noninteractive](https://docs.domesystems.ai/tutorials/examples/noninteractive-agent) | Standing | On a schedule or an ad-hoc run, reads one developer's recent GitHub activity through governed MCP tools, has a model write a short report, and posts it (or prints it). Python, TypeScript, and Go are interchangeable, with the same rules. Nobody is chatting with the agent. |
 | [Therapy notes](./demo-therapy-notes) | Interactive | Delegated | A therapy practice where fields, roles, and approvals decide what each person gets. |
 | [Borrow Bot](./demo-borrow-bot) | Managed by Dome | Standing | A Slack bot that answers mentions, posts each morning, and stays in one channel. |
 | [Running coach](./demo-running-coach) | [Interactive](https://developer.domesystems.ai/tutorials/examples/act-for-each-person) | Delegated | A coach that opens your training log and nobody else's. |
@@ -21,6 +21,7 @@ Runnable agents that show how Dome governs real workloads.
 | [Bakery helper](./demo-bakery-helper) | [Interactive](https://developer.domesystems.ai/tutorials/examples/search-shared-and-personal-documents) | Delegated | Searches the handbook and your own file. |
 | [Box office](./demo-box-office) | [Interactive](https://developer.domesystems.ai/tutorials/examples/switch-when-a-model-fails) | Standing | Sends in the understudy when the lead model fails. |
 | [Snack HQ](./demo-snack-hq) | [Your editor](https://developer.domesystems.ai/tutorials/examples/use-company-tools-from-your-editor) | Signed in to Dome | Checks the snack shelf from Cursor or Claude Code. |
+| [Price Scout](./demo-price-scout) | [Managed by Dome](https://developer.domesystems.ai/tutorials/examples/governed-sandboxes) | Standing | One agent sent to six shops, each run in its own sandbox. One shop isn't approved. |
 | [Hotel concierge](./demo-hotel-concierge) | [Interactive](https://developer.domesystems.ai/tutorials/examples/attack-your-own-agent) | Standing | Says yes to everything, on purpose. Attack it, then fix it. |
 
 Building your own? [AGENTS.md](./AGENTS.md) has the patterns, written so a coding
@@ -58,18 +59,12 @@ a job that runs because cron, CI, or a human invoked it, not because a user
 asked a question in a session.
 
 Chess Coach is set up with `dome import`, like the other demos; see its
-[README](./demo-chess#dome-local-wiring). The GitHub report includes portable Blueprint
-source plus a generated lockfile. Clone once and change into the one you want:
+[README](./demo-chess#dome-local-wiring). So is the GitHub report. Clone once and change into the one you want:
 
 ```bash
 git clone https://github.com/dome-systems/examples.git
 cd examples/demo-chess              # or: cd examples/github-activity-report
 ```
-
-For the GitHub report, run `dome blueprint up` from its `dome/` directory. This needs a
-Dome CLI that still has the `blueprint` command; version 1.20.0 does not. The CLI
-discovers the nearest project `.env`; source files and lockfiles contain no credentials
-or workspace bindings.
 
 ## License
 
