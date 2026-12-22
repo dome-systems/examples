@@ -24,8 +24,8 @@ export default function Page() {
             <li key={d.path}>
               <img src={`/${d.path}.svg`} alt="" width={32} height={32} />
               <span className="text-label-2">{d.name}</span>
-              <a className="text-label-3" href={`/${d.path}/api/auth/sign-in`} aria-label={`Choose a person in ${d.name}`}>
-                Choose a person
+              <a className="text-label-3" href={`/${d.path}`} aria-label={`Go to app: ${d.name}`}>
+                Go to app
               </a>
             </li>
           ))}
@@ -60,12 +60,16 @@ export default function Page() {
       </section>
 
       <section className="prose text-body-2">
+        <h2 className="text-heading-3">Change who can sign in</h2>
+        <p className="quiet">
+          The admin page is off here, because everyone shares these people. <a href={RUN_IT}>Run your own copy</a>, then open <code>http://localhost:4000</code> and enter your admin key. You can add people, change their groups and roles, and reset them.
+        </p>
+      </section>
+
+      <section className="prose text-body-2">
         <h2 className="text-heading-3">Before you use it</h2>
         <ul>
           <li>Anyone can sign in as any of these people. Trust it only from a throwaway Dome workspace with invented data.</li>
-          <li>
-            The people here are fixed. To add your own, or change their groups and roles, <a href={RUN_IT}>run a copy yourself</a>.
-          </li>
           <li>
             To use a signed-in person in a Dome rule, follow <a href={`${TUTORIALS}/act-for-each-person`}>Keep data personal with Rules</a>.
           </li>
