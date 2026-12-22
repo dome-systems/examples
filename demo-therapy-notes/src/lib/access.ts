@@ -2,7 +2,7 @@ import "server-only";
 import type { AccessRequest } from "./approvals";
 import { callTool, type ToolStep } from "./dome";
 import type { Person } from "./people";
-import { approvals, keep } from "./store";
+import { approvals, firstId, keep } from "./store";
 
 type Who = { person: Person; token: string; browser: string };
 
@@ -24,24 +24,33 @@ export async function requestAccess(who: Who, tool: string, patient_id: string, 
   if (open?.status === "approved") return redeem(who, open);
   if (open) return { ...step, outcome: "waiting", reason: "Already requested, and still waiting.", request_id: open.id };
 
+  return call(who, tool, patient_id, reason.trim().slice(0, 300));
+}
+
+/** Make the call. If Dome pauses it, remember who asked and why. */
+async function call(who: Who, tool: string, patient_id: string, reason: string): Promise<ToolStep> {
   let result = await callTool(who.token, tool, { patient_id });
   // Dome reports a rejected or expired request once more before it opens a new one.
   if (result.outcome === "refused" && /denied by escalation/.test(result.reason ?? "")) result = await callTool(who.token, tool, { patient_id });
-  if (result.outcome === "waiting" && result.request_id) {
-    const mine = await approvals(who.browser);
-    mine.add({ id: result.request_id, tool, patient_id, reason: reason.trim().slice(0, 300), requester: { sub: who.person.sub, name: who.person.name } });
-    await keep(who.browser, mine);
-  }
-  return result;
+  if (result.outcome !== "waiting" || !result.request_id) return result;
+  const id = await firstId(who.person.sub, tool, patient_id, result.request_id);
+  const mine = await approvals(who.browser);
+  mine.add({ id, tool, patient_id, reason, requester: { sub: who.person.sub, name: who.person.name } });
+  await keep(who.browser, mine);
+  return { ...result, request_id: id };
 }
 
-/** Make the same call again after approval. Dome lets it through once. */
+/**
+ * Make the same call again after approval. Dome lets it through once. On a public
+ * site another visitor may have used that approval, and then Dome asks June again.
+ */
 export async function redeem(who: Who, request: AccessRequest): Promise<ToolStep> {
   const mine = await approvals(who.browser);
   mine.set(request.id, "used");
   await keep(who.browser, mine);
   try {
-    return await callTool(who.token, request.tool, { patient_id: request.patient_id });
+    const result = await call(who, request.tool, request.patient_id, request.reason);
+    return result.outcome === "waiting" ? { ...result, reason: "Another visitor used that approval first. June has been asked again." } : result;
   } catch (err) {
     mine.set(request.id, "approved");
     await keep(who.browser, mine);
