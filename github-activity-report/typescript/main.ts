@@ -2,7 +2,7 @@
 /**
  * GitHub activity report — same agent as ../python/main.py, in TypeScript.
  *
- * Governance lives in the Blueprint, not here. This process exchanges a Dome
+ * The rules live in dome/dome.tf, not here. This process exchanges a Dome
  * agent key, then talks to the Gateway over HTTP: MCP JSON-RPC at /mcp and
  * OpenAI-shaped chat at /v1/chat/completions. There is no TypeScript SDK yet;
  * the wire is the SDK.

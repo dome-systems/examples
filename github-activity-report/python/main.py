@@ -13,41 +13,31 @@ testing.
 The report has three sections: work merged in the window, unmerged pull requests
 still moving, and issues opened in the window.
 
-Run it:
+Run it from the example's folder, with the settings in .env:
 
-    cd python && ./.venv/bin/python main.py
+    source .env && .venv/bin/python python/main.py
 
-or, with a Dome Blueprint applied, let the platform supply the gateway
-environment:
-
-    cd dome && dome blueprint dev --env-file ../.env
-
-Required environment. The first three are injected by `dome blueprint dev`, so
-their names are the platform's rather than this program's:
+Required environment:
 
     DOME_AGENT_API_KEY  Dome agent API key, exchanged at the control plane for a
                         gateway-scoped token
     DOME_GATEWAY_URL    Scoped gateway URL, including its /gateways/{id} path
     DOME_API_URL        Control-plane URL, used to exchange the agent key
 
-The rest name things this program cannot invent: which developer to report on,
-which repositories to read, and what the workspace calls the gateway resources it
-routes. A Blueprint supplies them under runtime.environment.defaults, so
-`dome blueprint dev` needs none of them set by hand; a direct run must pass them,
-and is told by name which are missing:
+The rest say which developer to report on, which repositories to read, and what
+dome/dome.tf calls the tools and the model. The program names any that are missing:
 
     GITHUB_USERNAME     The GitHub login whose work is being reported
     GITHUB_REPOS        Comma-separated owner/repo list to report on
     SUMMARY_MODEL       Model connection the gateway routes, e.g. "claude-sonnet"
     GITHUB_PR_SEARCH_TOOL
                         Gateway tool that searches pull requests, addressed
-                        connection/tool, e.g. "GitHub/search_pull_requests"
+                        connection/tool, e.g. "github/search_pull_requests"
     GITHUB_ISSUE_LIST_TOOL
                         Gateway tool that lists a repository's issues, e.g.
-                        "GitHub/list_issues"
+                        "github/list_issues"
 
-Optional environment. None of these may start with DOME_, which the Blueprint
-runtime reserves for values it injects itself:
+Optional environment:
 
     LOOKBACK_HOURS      Size of the window to report on (default 24).
                         --lookback-hours overrides it.
