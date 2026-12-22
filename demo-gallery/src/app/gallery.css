@@ -1,16 +1,25 @@
 main { --line: color-mix(in srgb, currentColor 12%, transparent); max-width: 1080px; margin: 0 auto; padding: 72px 24px 48px; display: grid; gap: 40px; }
 header { display: grid; gap: 12px; max-width: 640px; }
-header p, .cards p, .quiet, footer { color: var(--neutral-fg-secondary); }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
-.cards li { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--background); }
-.cards li > a { color: inherit; text-decoration: none; }
-.cards li > a:first-child { flex: 1; display: grid; gap: 8px; align-content: start; padding: 20px 20px 16px; }
-.cards li > a:first-child:hover h2, .tutorial:hover { text-decoration: underline; }
-.cards img { border-radius: 10px; margin-bottom: 4px; }
-.tutorial { padding: 12px 20px; border-top: 1px solid var(--line); }
+header p, .quiet, footer { color: var(--neutral-fg-secondary); }
+.hello { justify-items: center; justify-self: center; text-align: center; text-wrap: balance; margin-bottom: 8px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+.cards li { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--background); }
+.app { flex: 1; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+/* The icon already has this background, so its artwork seems to sit on the cover. */
+.cover { display: grid; place-items: center; height: 148px; flex-shrink: 0; }
+.cover img { transition: transform 0.2s; }
+.app:hover .cover img { transform: scale(1.1); }
+.about { display: grid; gap: 6px; padding: 16px 20px; }
+.about b { font-weight: 600; color: var(--neutral-fg); }
+.tutorial { padding: 12px 20px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.app:hover strong, .tutorial:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cards a:focus-visible { outline-offset: -3px; }
+
 a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 14px; }
 
 footer a, .prose a, .rows a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.made { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 section { display: grid; gap: 16px; }
 code { font: 13px/1.6 var(--font-mono), ui-monospace, monospace; overflow-wrap: anywhere; }
 
@@ -37,8 +46,21 @@ code { font: 13px/1.6 var(--font-mono), ui-monospace, monospace; overflow-wrap: 
 .marks a:hover { background: var(--neutral-bg-muted); }
 .marks img { border-radius: 8px; flex-shrink: 0; }
 
+@media (max-width: 900px) and (min-width: 601px) {
+  .cover { height: 112px; }
+  .about, .tutorial { padding-inline: 14px; }
+}
+
 @media (max-width: 600px) {
-  main { padding-top: 40px; }
+  main { padding: 40px 16px 32px; gap: 32px; }
+  .hello { justify-items: start; justify-self: start; text-align: left; }
+  /* On a phone the cover moves beside the words, so more apps fit on the screen. */
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .app { flex-direction: row; }
+  .cover { width: 96px; height: auto; }
+  .cover img { width: 64px; height: 64px; }
+  .about { padding: 14px 16px; }
+  .tutorial { padding: 10px 16px; }
   .rows > * { flex-wrap: wrap; gap: 4px 12px; }
   .rows dt { flex-basis: 100%; }
 }
