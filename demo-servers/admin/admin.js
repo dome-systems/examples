@@ -4,6 +4,7 @@ const SHARED = "";
 
 let key = sessionStorage.getItem("demo-admin-key") ?? "";
 let users = [];
+let kept = true; // Whether edits outlive the server.
 let app = ALL;
 let editing = null; // A user ID, "" for a new user, or null.
 
@@ -18,12 +19,14 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+/** Paths have no leading slash, because this page can live under another one, such as /oidc. */
 async function call(method, path, body) {
   const res = await fetch(path, { method, headers: { authorization: `Bearer ${key}` }, body: body && JSON.stringify(body) });
   const answer = await res.json().catch(() => ({}));
   if (res.status === 401) lock();
   if (!res.ok) throw new Error(answer.error ?? "The server did not answer. Is it running?");
   users = answer.users;
+  kept = answer.kept;
 }
 
 function say(text, error = false) {
@@ -71,7 +74,7 @@ function lock(message = "") {
 }
 async function open() {
   try {
-    await call("GET", "/admin/users");
+    await call("GET", "admin/users");
     sessionStorage.setItem("demo-admin-key", key);
     $("lock").hidden = true;
     $("app").hidden = false;
@@ -115,6 +118,7 @@ function draw() {
     app === ALL ? "Everyone here is invented, and nobody has a password. Changes apply the next time someone signs in."
     : app ? `Only these people can sign in to ${app}.`
     : "These people can sign in to any app that has no users of its own.";
+  if (!kept) $("note").textContent += " Every visitor shares this list, and it goes back to default when the server restarts.";
   const changed = users.filter((u) => u.changed).length;
   $("reset-all").disabled = !changed;
   $("reset-all").title = changed ? "" : "The demo users have not been changed";
@@ -140,7 +144,7 @@ $("add").addEventListener("click", () => edit(""));
 $("reset-all").addEventListener("click", async () => {
   const changed = users.filter((u) => u.changed);
   const kept = users.some((u) => !u.demo) ? " Users you added stay." : "";
-  if (await ask("Reset the demo users?", `This undoes your changes to ${changed.map((u) => u.name).join(", ")}.${kept}`, "Reset to default")) change("POST", "/admin/reset", {}, "The demo users are back to default.");
+  if (await ask("Reset the demo users?", `This undoes your changes to ${changed.map((u) => u.name).join(", ")}.${kept}`, "Reset to default")) change("POST", "admin/reset", {}, "The demo users are back to default.");
 });
 
 // The editor.
@@ -236,14 +240,14 @@ function drawEditor() {
     const twice = names.find((n, i) => names.indexOf(n) !== i);
     if (twice) return (form.querySelector(".error").textContent = `"${twice}" is there twice.`);
     const next = current();
-    if (isNew) change("POST", "/admin/users", next, `Added ${next.name}.`);
-    else change("PUT", `/admin/users/${encodeURIComponent(user.sub)}`, next, `Saved ${next.name}. Sign in again to use the changes.`);
+    if (isNew) change("POST", "admin/users", next, `Added ${next.name}.`);
+    else change("PUT", `admin/users/${encodeURIComponent(user.sub)}`, next, `Saved ${next.name}. Sign in again to use the changes.`);
   });
   async function resetOne() {
-    if (await ask(`Reset ${user.name}?`, "This undoes your changes to this user.", "Reset to default")) change("POST", "/admin/reset", { sub: user.sub }, `${user.name} is back to default.`);
+    if (await ask(`Reset ${user.name}?`, "This undoes your changes to this user.", "Reset to default")) change("POST", "admin/reset", { sub: user.sub }, `${user.name} is back to default.`);
   }
   async function removeOne() {
-    if (await ask(`Delete ${user.name}?`, "They can no longer sign in. You cannot undo this.", "Delete")) change("DELETE", `/admin/users/${encodeURIComponent(user.sub)}`, undefined, `Deleted ${user.name}.`);
+    if (await ask(`Delete ${user.name}?`, "They can no longer sign in. You cannot undo this.", "Delete")) change("DELETE", `admin/users/${encodeURIComponent(user.sub)}`, undefined, `Deleted ${user.name}.`);
   }
   preview();
   panel.replaceChildren(form);

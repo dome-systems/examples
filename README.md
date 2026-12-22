@@ -39,7 +39,8 @@ such as `/hotel`, and `/oidc` explains the sign-in. Borrow Bot is left out, beca
 - Settings are shared by the whole project, so each app looks for its own first:
   `HOTEL_DOME_AGENT_TOKEN`, then `DOME_AGENT_TOKEN`.
 - The servers need `TOOLS_PATH=/api` and a fixed `OIDC_PRIVATE_JWK`. Leave
-  `DEMO_ADMIN_KEY` unset, so nobody can change the invented people.
+  `DEMO_ADMIN_KEY` unset to keep the user list closed. With it, whoever has the key can
+  change the people for every visitor, until the server restarts.
 - Leave `DEMO_MCP_TOKEN` unset too. The tutorials use the hosted servers with a
   placeholder token, so setting it refuses every reader. Anyone can then call the
   tools directly, which is fine only because all the data is invented.
