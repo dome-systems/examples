@@ -20,6 +20,7 @@ servers the demos connect to Dome, and a mock sign-in provider. No dependencies.
 | `/box-office/mcp` | This week's shows |
 | `/snacks/mcp` | An office snack shelf |
 | `/hotel/mcp` | House facts, bookings, and a refund tool that refunds nothing |
+| `/hr/mcp` | An invented company's HR, finance, IT, and sales records, for the get started tutorials |
 | `/` | A page where you edit who can sign in |
 | `/oidc` | A mock OpenID Connect provider. Each demo sees only its own invented people |
 | `/greenhouse/reset`, `/calendar/reset` | `POST` here to undo what that server's tools changed |

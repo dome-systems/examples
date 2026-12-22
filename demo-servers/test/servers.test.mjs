@@ -21,7 +21,7 @@ const rpc = (path, method, params, token = "secret") =>
 
 test("each MCP server lists its tools and refuses a bad token", async () => {
   const { mcp } = await (await fetch(`${base}/health`)).json();
-  assert.equal(mcp.length, 15);
+  assert.equal(mcp.length, 16);
   // The calendar takes each person's own token instead. It has a test below.
   for (const path of mcp.filter((p) => p !== "/calendar/mcp")) {
     const { result } = await (await rpc(path, "tools/list")).json();
@@ -33,6 +33,13 @@ test("each MCP server lists its tools and refuses a bad token", async () => {
 test("records are returned whole, so a guard has something to remove", async () => {
   const { result } = await (await rpc("/therapy-notes/mcp", "tools/call", { name: "get_session_notes", arguments: { session_id: "S-101" } })).json();
   assert.equal(result.structuredContent.patient.full_name, "Rowan Ellery");
+});
+
+test("the HR tools keep the names the get started tutorials' rules use", async () => {
+  const { result } = await (await rpc("/hr/mcp", "tools/list")).json();
+  for (const name of ["hr/list_employees", "hr/get_employee", "finance/get_salary", "sales/get_customer"]) assert.ok(result.tools.some((t) => t.name === name), name);
+  const called = await (await rpc("/hr/mcp", "tools/call", { name: "hr/get_employee", arguments: { employee_id: "E001" } })).json();
+  assert.equal(JSON.parse(called.result.content[0].text).email, "alice.johnson@example.com");
 });
 
 test("sign-in returns a verifiable token, once", async () => {

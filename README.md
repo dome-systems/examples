@@ -4,6 +4,7 @@ Runnable agents that show how Dome governs real workloads.
 
 | Example | Mode | Identity | What it does |
 |---|---|---|---|
+| [HR desk](./demo-hr-desk) | [Get started](https://developer.domesystems.ai/tutorials/get-started/build-a-governed-app) | Standing, then delegated | A chat and tools app for the get started tutorials. Same buttons, different answers for each person. |
 | [Chess Coach](./demo-chess) | [Interactive](https://docs.domesystems.ai/tutorials/examples/interactive-agent) | Delegated coach + standing opponent | A playable chess app with two governed agents. The coach acts for the signed-in player; the opponent acts as itself. Both discover Stockfish through the Gateway, and model pools change independently of app code. |
 | [GitHub activity report](./github-activity-report) | [Noninteractive](https://docs.domesystems.ai/tutorials/examples/noninteractive-agent) | Standing | On a schedule or an ad-hoc run, reads one developer's recent GitHub activity through governed MCP tools, has a model write a short report, and posts it (or prints it). Python, TypeScript, and Go are interchangeable runtimes for the same Blueprint. Nobody is chatting with the agent. |
 | [Therapy notes](./demo-therapy-notes) | Interactive | Delegated | A therapy practice where fields, roles, and approvals decide what each person gets. |
